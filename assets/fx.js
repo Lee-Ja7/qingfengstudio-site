@@ -15,6 +15,81 @@
   function motionOK() { return !reduce.matches; }
   function isTouch() { return coarse.matches; }
 
+  /* ---------------- 动效总控：预设 → CSS 变量 ----------------
+     三组预设只差「时长 / 位移 / 错峰 / 转场方式」四个量，
+     CSS 侧全部读变量，改 preset 一行就能整体换节奏。        */
+  /* 时长统一 ×1.3（2026-11-30）：速度放慢 30%，缓动曲线不动。
+     距离类参数（distance / bgScale）不参与缩放，只动时间。 */
+  var PRESETS = {
+    silk:  { enter: 676, distance: 14, stagger: 59, page: "push",      pageOut: 442, blur: 0, bg: 1300, bgScale: .80 },
+    drift: { enter: 832, distance: 24, stagger: 81, page: "crossfade", pageOut: 546, blur: 4, bg: 1560, bgScale: .78 },
+    snap:  { enter: 442, distance: 8,  stagger: 36, page: "slide",     pageOut: 286, blur: 0, bg: 988,  bgScale: .86 }
+  };
+
+  var MOTION = PRESETS.silk;
+
+  function applyMotion() {
+    var cfg = (window.SITE && window.SITE.motion) || {};
+    var base = PRESETS[cfg.preset] || PRESETS.silk;
+    var m = {
+      enter: cfg.enter != null ? cfg.enter : base.enter,
+      distance: cfg.distance != null ? cfg.distance : base.distance,
+      stagger: cfg.stagger != null ? cfg.stagger : base.stagger,
+      page: cfg.page || base.page,
+      pageOut: cfg.pageOut != null ? cfg.pageOut : base.pageOut,
+      blur: cfg.blur != null ? cfg.blur : base.blur,
+      bg: cfg.bg != null ? cfg.bg : base.bg,
+      bgScale: cfg.bgScale != null ? cfg.bgScale : base.bgScale
+    };
+    /* 触屏上位移与错峰各减三成，避免"晃" */
+    if (isTouch()) {
+      m.distance = Math.round(m.distance * 0.7);
+      m.stagger = Math.round(m.stagger * 0.7);
+    }
+    /* 窄屏上大幅缩放会晕，按宽度收幅度、缩时长 */
+    var vw = window.innerWidth;
+    if (vw < 768) { m.bgScale = .88; m.bg = Math.round(m.bg * .72); }
+    else if (vw < 1200) { m.bgScale = Math.max(m.bgScale, .84); m.bg = Math.round(m.bg * .88); }
+    /* 首页每次都播开屏签名，背景沿用原 1000ms 在揭幕前落定；
+       其它页面没有遮罩，照常走全局 ×1.3。 */
+    var hasSign = !!document.getElementById("sign-curtain");
+    if (hasSign && motionOK()) m.bg = Math.min(m.bg, 1000);
+
+    if (!motionOK()) { m.enter = 1; m.pageOut = 1; m.distance = 0; m.blur = 0; m.bg = 1; m.bgScale = 1; }
+
+    var r = document.documentElement.style;
+    r.setProperty("--t-enter", m.enter + "ms");
+    r.setProperty("--t-page", m.pageOut + "ms");
+    r.setProperty("--t-page-mid", Math.round(m.pageOut * 0.5) + "ms");
+    r.setProperty("--d-enter", m.distance + "px");
+    r.setProperty("--stagger", m.stagger + "ms");
+    r.setProperty("--blur-enter", (motionOK() ? m.blur : 0) + "px");
+    r.setProperty("--t-bg", m.bg + "ms");
+    r.setProperty("--bg-scale", m.bgScale);
+    /* 列表项时长比整页入场略短，视觉上"后发先至"，收得干净 */
+    r.setProperty("--t-item", Math.round(m.enter * 0.72) + "ms");
+    r.setProperty("--d-item", Math.round(m.distance * 0.66) + "px");
+    document.documentElement.setAttribute("data-page-anim", m.page);
+    MOTION = m;
+  }
+
+  /* ---------------- 背景入场：80% → 100% 推近 ----------------
+     首次访问播完整版；同站内的后续跳转只播 40% 时长的淡入，
+     避免反复看满版推进会腻。                                */
+  function initBgEnter(bg) {
+    if (!bg || !motionOK()) return;
+    var seen = false;
+    try { seen = !!sessionStorage.getItem("fx-visited"); } catch (e) {}
+    var root = document.documentElement;
+    root.classList.add("fx-bg-in");
+    if (seen) root.classList.add("fx-bg-quick");
+    var total = seen ? Math.round(MOTION.bg * .4) : MOTION.bg;
+    setTimeout(function () {
+      root.classList.remove("fx-bg-in", "fx-bg-quick");
+    }, total + 78);
+    try { sessionStorage.setItem("fx-visited", "1"); } catch (e) {}
+  }
+
   /* ---------------- 背景层注入 ---------------- */
   function buildBg() {
     if (document.querySelector(".fx-bg")) return null;
@@ -181,8 +256,9 @@
         var ny = (lastY - r.top) / r.height - 0.5;
         nx = Math.max(-0.5, Math.min(0.5, nx));
         ny = Math.max(-0.5, Math.min(0.5, ny));
-        card.style.setProperty("--ry", (nx * 7).toFixed(2) + "deg");
-        card.style.setProperty("--rx", (-ny * 7).toFixed(2) + "deg");
+        /* 倾斜收到 2.4°：保留一点手作感，不再像演示稿 */
+        card.style.setProperty("--ry", (nx * 2.4).toFixed(2) + "deg");
+        card.style.setProperty("--rx", (-ny * 2.4).toFixed(2) + "deg");
         card.style.setProperty("--sc", "1.012");
         /* 卡内聚光跟着指针走 */
         card.style.setProperty("--cx", ((nx + 0.5) * 100).toFixed(1) + "%");
@@ -230,12 +306,11 @@
 
       e.preventDefault();
       card.classList.add("is-launch");
-      var lead = isTouch() ? 40 : 70;
-      var push = isTouch() ? 170 : 330;
+      var lead = Math.round(MOTION.pageOut * 0.2);
       setTimeout(function () {
         document.documentElement.classList.remove("fx-enter");
         document.documentElement.classList.add("fx-push");
-        setTimeout(function () { location.href = link.href; }, push);
+        setTimeout(function () { location.href = link.href; }, MOTION.pageOut);
       }, lead);
     }, true);
   }
@@ -267,9 +342,22 @@
     document.body.appendChild(el);
   }
 
+  /* ---------------- 开屏签名：每次进入首页播一次 ----------------
+     显示与退场全部交给 CSS（动画自带走完即隐藏），
+     JS 只负责超时后摘掉节点，脚本挂了也不会挡页面。 */
+  function initSign() {
+    var el = document.getElementById("sign-curtain");
+    if (!el) return;
+    /* 绘制 1000 + 停留 180 + 淡出 360，留 160ms 余量 */
+    setTimeout(function () { el.remove(); }, 1700);
+  }
+
   /* ---------------- 启动 ---------------- */
   function boot() {
+    applyMotion();
+    initSign();
     var bg = buildBg();
+    initBgEnter(bg);
     /* 触摸设备没有 mousemove：网格 canvas 与聚光都不必启动，省一层合成 */
     if (bg && motionOK() && !isTouch()) {
       initMesh(bg);

@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="我的项目 · 做过的东西，和没做完的东西。">
   <title>项目 · 清风个人页</title>
+  <script>/* 首屏前定主题，避免深色用户闪白 */
+  (function(){var m=localStorage.getItem("theme")||"dark";var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");})();
+  </script>
+  <style>/* 首帧底色：外链 CSS 到位前不让浏览器画白底 */
+  html{background:#070A0F;color-scheme:dark}
+  html[data-theme="light"]{background:#F4F3ED;color-scheme:light}
+  </style>
   <link rel="icon" type="image/png" href="assets/app-icon.png">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/scifi.css">
-  <script>/* 首屏前定主题，避免深色用户闪白 */
-  (function(){var m=localStorage.getItem("theme")||"dark";var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");})();
-  </script>
-</head>
+  </head>
 <body data-page="projects">
   <header class="site-header" id="site-header"></header>
 
@@ -83,37 +87,38 @@
         </div>
       </article>
 
-      <!-- ---------- 04 · 占位 ---------- -->
-      <article class="card proj-card is-empty">
+      <!-- ---------- 04 · 批量照片处理 ---------- -->
+      <article class="card proj-card">
         <div class="proj-top">
           <span class="proj-idx">04</span>
-          <span class="proj-status">状态</span>
+          <span class="proj-status is-live">已上线</span>
         </div>
-        <h3 class="proj-title"><span class="ph">项目名称</span></h3>
-        <p class="proj-desc"><span class="ph">一句话说明它解决什么问题</span></p>
+        <h3 class="proj-title">批量照片处理</h3>
+        <p class="proj-desc">批量修改照片信息与照片格式。</p>
         <ul class="proj-meta">
-          <li><span class="ph">技术栈</span></li>
-          <li><span class="ph">时间</span></li>
+          <li>Android</li>
+          <li>Windows</li>
         </ul>
-        <div class="proj-foot">
-          <span class="ph">仓库 / 链接</span>
+        <div class="proj-foot proj-links">
+          <a href="https://photo.qingfengstudio.cn/#contact" target="_blank" rel="noopener">官网 ↗</a>
+          <a href="https://github.com/Lee-Ja7/Batch-Photo-File-Info-Editor" target="_blank" rel="noopener">仓库 ↗</a>
         </div>
       </article>
 
-      <!-- ---------- 05 · 占位 ---------- -->
-      <article class="card proj-card is-empty">
+      <!-- ---------- 05 · 汽水音乐批量分类 ---------- -->
+      <article class="card proj-card">
         <div class="proj-top">
           <span class="proj-idx">05</span>
-          <span class="proj-status">状态</span>
+          <span class="proj-status is-live">已上线</span>
         </div>
-        <h3 class="proj-title"><span class="ph">项目名称</span></h3>
-        <p class="proj-desc"><span class="ph">一句话说明它解决什么问题</span></p>
+        <h3 class="proj-title">汽水音乐批量分类</h3>
+        <p class="proj-desc">将文件夹内的音乐一键分类并导入到汽水音乐歌单里面。</p>
         <ul class="proj-meta">
-          <li><span class="ph">技术栈</span></li>
-          <li><span class="ph">时间</span></li>
+          <li>Windows</li>
+          <li>桌面工具</li>
         </ul>
-        <div class="proj-foot">
-          <span class="ph">仓库 / 链接</span>
+        <div class="proj-foot proj-links">
+          <a href="https://qs-music.qingfengstudio.cn" target="_blank" rel="noopener">访问 ↗</a>
         </div>
       </article>
 

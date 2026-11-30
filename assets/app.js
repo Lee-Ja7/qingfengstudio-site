@@ -38,7 +38,7 @@
         var root = document.documentElement;
         root.classList.add("theme-anim");
         clearTimeout(animTimer);
-        animTimer = setTimeout(function () { root.classList.remove("theme-anim"); }, 320);
+        animTimer = setTimeout(function () { root.classList.remove("theme-anim"); }, 416);
       }
       document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       if (btn) {
@@ -102,13 +102,17 @@
       els.forEach(function (e) { e.classList.add("in-view"); });
       return;
     }
+    /* 先挂 rv 再开始观察：没有这个类时 .reveal 默认可见，
+       就算观察器/巡检全失效，内容也不会停在透明态 */
+    document.documentElement.classList.add("rv");
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add("in-view"); io.unobserve(en.target); }
       });
     }, { threshold: 0.08, rootMargin: "0px 0px -8% 0px" });
     els.forEach(function (e, i) {
-      e.style.transitionDelay = (i % 8) * 40 + "ms";
+      /* 错峰交给 CSS 的 calc(--i * --stagger)，JS 只写序号 */
+      e.style.setProperty("--i", i % 8);
       io.observe(e);
     });
     /* 兜底：视口内的元素若因时序没被点亮，连续巡检几次后强制显示，避免正文空白 */
@@ -141,14 +145,13 @@
         var sp = document.createElement("span");
         sp.className = "char";
         sp.textContent = ch === " " ? "\u00A0" : ch;
-        sp.style.transitionDelay = Math.min(i, 24) * 26 + "ms";
+        /* 用 animationDelay 而不是 transitionDelay：动画自带 fill both，
+           即使 played 类没来得及加，字也会自己浮现出来 */
+        sp.style.animationDelay = Math.min(i, 24) * 34 + "ms";
         h.appendChild(sp);
       });
-      /* 先落一帧初始态，再挂 played，避免后台标签页里 rAF 不触发导致标题不显示 */
       void h.offsetWidth;
       h.classList.add("played");
-      requestAnimationFrame(function () { h.classList.add("played"); });
-      setTimeout(function () { h.classList.add("played"); }, 80);
     });
   }
 
@@ -176,10 +179,34 @@
   }
 
   /* ---------- 首页 ---------- */
+  /* 首页项目区：一条一条排，不做卡片矩阵 —— 读起来像目录，不像宣传页 */
+  function renderHomeProjects() {
+    var host = document.getElementById("home-projects");
+    if (!host) return;
+    var items = (S.projects || []).slice(0, 5);
+    if (!items.length) { host.parentNode.removeChild(host.previousElementSibling); host.remove(); return; }
+
+    host.innerHTML = items.map(function (p, i) {
+      var href = p.href || "projects.html";
+      var attrs = p.out ? ' target="_blank" rel="noopener"' : "";
+      return '<li class="proj-item">' +
+        '<a href="' + esc(href) + '"' + attrs + ">" +
+        '<span class="pi-idx">' + String(i + 1).padStart(2, "0") + "</span>" +
+        '<span class="pi-body">' +
+        '<span class="pi-name">' + esc(p.name) + "</span>" +
+        '<span class="pi-desc">' + esc(p.desc) + "</span>" +
+        "</span>" +
+        '<span class="pi-meta">' + esc(p.meta || "") + "</span>" +
+        "</a></li>";
+    }).join("");
+    animateList(host);
+  }
+
   function renderHome() {
     var sorted = P.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     var featured = document.getElementById("featured");
-    var list = document.getElementById("post-list");
+
+    renderHomeProjects();
 
     if (featured) {
       var lead = sorted[0];
@@ -189,8 +216,7 @@
       if (lead) {
         html += '<article class="card post-card b-lg">' +
           '<div>' +
-          '<div class="kicker">featured</div>' +
-          '<div class="date" style="margin-top:.55rem">' + lead.date + catName(lead) + "</div>" +
+          '<div class="date">' + lead.date + catName(lead) + "</div>" +
           '<h3 class="title"><a class="stretch" href="post.html?slug=' + encodeURIComponent(lead.slug) + '">' + esc(lead.title) + "</a></h3>" +
           '<p class="summary">' + esc(lead.summary) + "</p>" +
           "</div>" +
@@ -204,32 +230,15 @@
 
       side.forEach(function (p) {
         html += '<article class="card post-card b-sm">' +
-          '<div class="kicker">' + p.date.slice(5).replace("-", ".") + "</div>" +
+          '<div class="date">' + p.date + catName(p) + "</div>" +
           '<h3 class="title"><a class="stretch" href="post.html?slug=' + encodeURIComponent(p.slug) + '">' + esc(p.title) + "</a></h3>" +
-          '<div class="date" style="margin-top:.5rem">' + catName(p, true) + "</div>" +
           "</article>";
       });
-
-      html += '<a class="card b-sm b-link" href="about.html">' +
-        '<div class="kicker">about</div>' +
-        '<div class="title">关于这个站</div>' +
-        '<div class="summary">前端开发 · 动效与静态架构</div></a>';
-
-      html += '<a class="card b-sm b-link" href="contact.html">' +
-        '<div class="kicker">contact</div>' +
-        '<div class="title">说点什么</div>' +
-        '<div class="summary">' + esc(S.email) + "</div></a>";
 
       featured.innerHTML = html;
       animateList(featured);
     }
 
-    if (list) {
-      list.innerHTML = sorted.map(function (p, i) { return postCard(p, i); }).join("");
-      animateList(list);
-    }
-    var count = document.getElementById("post-count");
-    if (count) count.textContent = P.length;
     var year = document.getElementById("hero-year");
     if (year) year.textContent = new Date().getFullYear();
 
@@ -557,7 +566,7 @@
       if (url.pathname === location.pathname && url.search === location.search) return;
       leaving = true;
       document.documentElement.classList.add("page-leave");
-      setTimeout(function () { location.href = url.href; }, 150);
+      setTimeout(function () { location.href = url.href; }, 195);
     });
     window.addEventListener("pageshow", function (ev) {
       if (ev.persisted) { leaving = false; document.documentElement.classList.remove("page-leave"); }

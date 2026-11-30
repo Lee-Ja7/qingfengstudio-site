@@ -5,15 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="清风个人页 · 记录前端动效、静态站点与工具实践的个人技术博客。">
   <title>清风个人页 · 清风绕竹，落月栖松</title>
+  <script>/* 首屏前定主题，避免深色用户闪白 */
+  (function(){var m=localStorage.getItem("theme")||"dark";var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");})();
+  </script>
+  <style>/* 首帧底色：外链 CSS 到位前不让浏览器画白底 */
+  html{background:#070A0F;color-scheme:dark}
+  html[data-theme="light"]{background:#F6F5EF;color-scheme:light}
+  </style>
   <link rel="icon" type="image/png" href="assets/app-icon.png">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/scifi.css">
-  <script>/* 首屏前定主题，避免深色用户闪白 */
-  (function(){var m=localStorage.getItem("theme")||"dark";var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");})();
-  </script>
-</head>
+  </head>
 <body data-page="home">
+  <!-- 开屏签名：仅首次访问播放一次，图片默认放在 HTML 里，首帧就有，不会先闪内容 -->
+  <div class="sign-curtain" id="sign-curtain" aria-hidden="true">
+    <div class="sign-stage">
+      <img class="sign-img" src="assets/signature.png" alt="" width="600" height="281" decoding="sync">
+    </div>
+    <p class="sign-motto">清风绕竹 · 落月栖松</p>
+  </div>
+
   <header class="site-header" id="site-header"></header>
 
   <main class="container wide">
@@ -39,15 +51,20 @@
         <span><b id="stat-posts">03</b>篇文章</span>
         <span><b id="stat-tags">09</b>个标签</span>
         <span><b id="stat-since">2026</b>至今</span>
-        <span class="stat-note">handwritten · no build</span>
       </div>
     </section>
 
-    <div class="section-head"><span class="index-chip">精选</span><span>featured</span></div>
-    <div class="bento" id="featured"></div>
+    <div class="section-head">
+      <span class="index-chip">项目</span><span>projects</span>
+      <a class="more" href="projects.html">全部项目 →</a>
+    </div>
+    <ol class="proj-list" id="home-projects"></ol>
 
-    <div class="section-head"><span class="index-chip">全部</span><span><span id="post-count">0</span> articles</span></div>
-    <div class="post-grid" id="post-list"></div>
+    <div class="section-head">
+      <span class="index-chip">精选</span><span>featured</span>
+      <a class="more" href="posts.html">全部文章 →</a>
+    </div>
+    <div class="bento" id="featured"></div>
   </main>
 
   <footer class="site-footer" id="site-footer"></footer>

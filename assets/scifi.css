@@ -14,6 +14,31 @@
   contain: strict;
 }
 
+/* ---------------- 背景入场：80% → 100% 推近 ----------------
+   .fx-bg 保持全屏，直接 scale 起点 < 1；四周露出的就是 body 底色，
+   读作「从远处推近」，而不是「一块布在缩小」。
+   时长/起点由 SITE.motion 注入，窄屏自动收幅度。            */
+html.fx-bg-in .fx-bg {
+  animation: bgEnter var(--t-bg, 1300ms) cubic-bezier(.22, .78, .3, 1) 104ms both;
+}
+html.fx-bg-in.fx-bg-quick .fx-bg {
+  animation-duration: calc(var(--t-bg, 1300ms) * .4);
+  animation-delay: 0ms;
+}
+@keyframes bgEnter {
+  from { transform: scale(var(--bg-scale, .8)); opacity: 0; }
+  22%  { opacity: 1; }
+  to   { transform: scale(1); opacity: 1; }
+}
+/* 入场期间画布让位给 CSS 网格：放大 25% 会让位图网格发虚，干脆先藏后显 */
+.fx-bg canvas { transition: opacity 338ms var(--ease); }
+html.fx-bg-in .fx-bg canvas { opacity: 0; }
+/* 网格边缘柔和收束，缩放时不会看到一条硬边 */
+.fx-grid {
+  -webkit-mask-image: radial-gradient(125% 105% at 50% 45%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(125% 105% at 50% 45%, #000 60%, transparent 100%);
+}
+
 /* 极光：大模糊光团缓慢漂移 */
 .fx-aurora {
   position: absolute;
@@ -109,7 +134,7 @@
   transform: translate3d(-120vw, -120vh, 0);
   will-change: transform;
   opacity: 0;
-  transition: opacity 700ms var(--ease);
+  transition: opacity 910ms var(--ease);
 }
 .fx-on .fx-spot { opacity: 1; }
 
@@ -192,7 +217,7 @@
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
   opacity: .28;
-  transition: opacity 320ms var(--ease);
+  transition: opacity 416ms var(--ease);
   pointer-events: none;
 }
 .card:hover::before { opacity: 1; }
@@ -214,13 +239,13 @@
     translateY(var(--ty, 0px))
     scale(var(--sc, 1));
   transition:
-    transform 460ms var(--ease-spring),
-    border-color 240ms var(--ease),
-    box-shadow 320ms var(--ease);
+    transform 598ms var(--ease-spring),
+    border-color 312ms var(--ease),
+    box-shadow 416ms var(--ease);
   will-change: transform;
 }
 .card.is-tilting {
-  transition: transform 90ms linear, border-color 240ms var(--ease), box-shadow 320ms var(--ease);
+  transition: transform 90ms linear, border-color 312ms var(--ease), box-shadow 416ms var(--ease);
 }
 
 /* ---------------- 5. Bento 大卡片网格 ---------------- */
@@ -274,7 +299,7 @@
   font-size: .74rem;
   letter-spacing: .1em;
   color: var(--accent);
-  transition: transform 280ms var(--ease-spring);
+  transition: transform 364ms var(--ease-spring);
 }
 .post-card:hover .read-more { transform: translateX(5px); }
 .bento .kicker {
@@ -307,7 +332,8 @@
 
 /* 深底上日期/元信息提亮一档，保证可读 */
 .post-card .date { color: var(--muted); }
-[data-theme="light"] .post-card .date { color: var(--faint); }
+/* 浅色下也用 muted：日期是要读的信息，不该掉到装饰层 */
+[data-theme="light"] .post-card .date { color: var(--muted); }
 
 @media (max-width: 760px) {
   .post-grid { grid-template-columns: 1fr; }
@@ -343,8 +369,8 @@
   height: auto;
   opacity: .045;
 }
-[data-theme="light"] .hero-mark { color: rgba(28, 31, 27, .075); }
-[data-theme="light"] .hero-sign { filter: invert(1); opacity: .065; }
+[data-theme="light"] .hero-mark { color: rgba(20, 23, 15, .05); }
+[data-theme="light"] .hero-sign { filter: invert(1); opacity: .04; }
 
 /* 内页水印：视口固定，锚点落在「左 1/3、下 1/3」交叉处 */
 .page-brand {
@@ -367,7 +393,7 @@
 /* 缩小后笔画会变细，补一点线宽 */
 .page-brand .hero-mark text { stroke-width: 1.8; }
 .page-brand .hero-sign { width: 36%; opacity: 1; }
-[data-theme="light"] .page-brand { opacity: .085; color: #1C1F1B; }
+[data-theme="light"] .page-brand { opacity: .05; color: #0E1109; }
 [data-theme="light"] .page-brand .hero-sign { filter: invert(1); opacity: 1; }
 @media (max-width: 900px) { .page-brand { display: none; } }
 /* 首页大标题专用字号；文章页 h1 仍走原 1.9rem，避免正文标题过大 */
@@ -389,14 +415,15 @@
   background-clip: text;
   color: transparent;
   clip-path: inset(0 100% 0 0);
-  animation: heroReveal 900ms var(--ease-in) 100ms forwards;
-  transition: background-position 260ms var(--ease);
+  animation: heroReveal calc(var(--t-enter, 676ms) * 1.6) var(--ease-in) calc(var(--t-enter, 676ms) * .18) forwards;
+  transition: background-position 338ms var(--ease);
 }
 @keyframes heroReveal { to { clip-path: inset(0 0 0 0); } }
 
 [data-theme="light"] .hero-title--fx {
+  /* 绿色从"半个标题"收成 6% 宽的窄带，只当高光，不再是两种颜色拼接 */
   background-image: linear-gradient(100deg,
-    #8A8F86 0%, #1C1F1B 34%, #1E5F52 48%, #1C1F1B 62%, #8A8F86 100%);
+    #7E8378 0%, #0E1109 34%, #116B54 52%, #0E1109 58%, #7E8378 100%);
 }
 
 .hero .motto {
@@ -467,7 +494,9 @@
   margin-right: .28rem;
   letter-spacing: 0;
 }
-.hero-stats .stat-note { margin-left: auto; opacity: .65; }
+/* 浅色下不要再叠 opacity：0.65 会把对比度从 4.4 拽到 2.3 */
+.hero-stats .stat-note { margin-left: auto; color: var(--faint); }
+[data-theme="light"] .hero-stats .stat-note { opacity: 1; color: var(--muted); }
 .btn-solid {
   background: var(--accent);
   color: var(--accent-ink);
@@ -509,7 +538,7 @@
   gap: .7rem;
   margin: 2.4rem 0 .9rem;
   font-family: var(--font-mono);
-  font-size: .74rem;
+  font-size: .78rem;
   letter-spacing: .16em;
   color: var(--faint);
   text-transform: uppercase;
@@ -526,14 +555,11 @@
 
 /* ---------------- 8. 正文可读性（深底） ---------------- */
 /* 文章标题整块入场：不做逐字拆分，避免 file:// 这类词被拆断行 */
+/* 文章标题：容器入场已由 fxEnter 负责，这里不再叠加透明度动画
+   （曾经用 keyframes + both，某个时序下会永久停在 opacity:0，标题整个消失） */
 #post-title {
-  animation: postTitleIn 560ms var(--ease-in) both;
   text-wrap: balance;
 }
-@keyframes postTitleIn {
-  from { opacity: 0; transform: translateY(10px); }
-}
-#post-head .hero-intro { animation: postTitleIn 620ms var(--ease-in) 80ms both; }
 
 .post-layout {
   grid-template-columns: minmax(0, 1fr) 12rem;
@@ -553,7 +579,7 @@
 .article-body blockquote { color: #B9C4D4; }
 
 [data-theme="light"] .article-body p,
-[data-theme="light"] .article-body li { color: var(--ink); }
+[data-theme="light"] .article-body li { color: var(--body-ink); }
 [data-theme="light"] .article-body th { background: var(--code-bg); }
 [data-theme="light"] .article-body p code,
 [data-theme="light"] .article-body li code { background: var(--code-bg); color: var(--ink); }
@@ -567,7 +593,7 @@
   background: radial-gradient(120% 90% at 50% 50%, rgba(5, 7, 10, .5), rgba(5, 7, 10, .92));
   opacity: 0;
   pointer-events: none;
-  transition: opacity 380ms var(--ease);
+  transition: opacity 494ms var(--ease);
 }
 
 /* 卡片被点亮：先推近，再整页推入 */
@@ -577,27 +603,56 @@
     0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent),
     0 24px 60px -28px color-mix(in srgb, var(--accent) 70%, transparent);
   --sc: 1.015;
-  transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms;
+  transition: transform 260ms var(--ease), box-shadow 260ms var(--ease), border-color 260ms;
 }
 
 html.fx-push .container {
-  transform: perspective(1200px) translate3d(0, 0, 140px) scale(1.03);
   opacity: 0;
-  transition: transform 460ms var(--ease), opacity 380ms var(--ease);
+  transition: transform var(--t-page, 442ms) var(--ease),
+              opacity calc(var(--t-page, 442ms) * .92) var(--ease);
 }
 html.fx-push .site-header,
 html.fx-push .site-footer {
   opacity: 0;
-  transition: opacity 300ms var(--ease);
+  transition: opacity calc(var(--t-page, 442ms) * .88) var(--ease);
 }
 html.fx-push .fx-mask { opacity: 1; }
 
-/* 页面进入：轻微推近后落定 */
+/* 转场模式 ①：push —— 推近（默认） */
+html[data-page-anim="push"].fx-push .container {
+  transform: perspective(1200px) translate3d(0, 0, 140px) scale(1.03);
+}
+/* 转场模式 ②：crossfade —— 原地淡化，只动 opacity，最省合成 */
+html[data-page-anim="crossfade"].fx-push .container {
+  transform: scale(1.012);
+}
+/* 转场模式 ③：slide —— 横向滑出，新页从右侧滑入 */
+html[data-page-anim="slide"].fx-push .container {
+  transform: translate3d(-3.5vw, 0, 0);
+}
+
+/* 页面进入：时长与位移全部由 SITE.motion 注入 */
 html.fx-enter .container {
-  animation: fxEnter 560ms var(--ease-in) both;
+  animation: fxEnter var(--t-enter, 676ms) var(--ease-in) both;
 }
 @keyframes fxEnter {
-  from { opacity: 0; transform: perspective(1200px) translate3d(0, 0, -60px) scale(.995); }
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translate3d(0, var(--d-enter, 14px), -60px) scale(.995);
+    filter: blur(var(--blur-enter, 0));
+  }
+}
+html[data-page-anim="crossfade"].fx-enter .container {
+  animation-name: fxEnterFade;
+}
+@keyframes fxEnterFade {
+  from { opacity: 0; transform: scale(.998); filter: blur(var(--blur-enter, 0)); }
+}
+html[data-page-anim="slide"].fx-enter .container {
+  animation-name: fxEnterSlide;
+}
+@keyframes fxEnterSlide {
+  from { opacity: 0; transform: translate3d(4vw, 0, 0); }
 }
 /* 旧的入场兜底让位给 fxEnter，避免移除类时二次播放 */
 html.no-vt .container { animation: none; }
@@ -609,6 +664,17 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   -webkit-tap-highlight-color: transparent;
+  /* 背景层入场缩小到 80% 时，四周露出的是这层径向渐变 —— 与极光暗部同色，
+     所以看到的是「空间推近」而不是「黑框」 */
+  background:
+    radial-gradient(150% 120% at 50% 42%,
+      color-mix(in srgb, var(--accent) 3%, var(--paper)) 0%,
+      var(--paper) 54%,
+      color-mix(in srgb, #000 22%, var(--paper)) 100%);
+  background-attachment: fixed;
+}
+[data-theme="light"] body {
+  background: var(--paper);
 }
 .to-top { bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
 .site-footer { padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px)); }
@@ -847,7 +913,7 @@ body {
   gap: .5rem 1rem;
 }
 .proj-links a {
-  transition: color 180ms var(--ease), transform 180ms var(--ease);
+  transition: color 234ms var(--ease), transform 234ms var(--ease);
   white-space: nowrap;
 }
 @media (hover: hover) {
@@ -893,4 +959,221 @@ body {
 @supports not (backdrop-filter: blur(4px)) {
   .card { background: var(--surface); }
   .site-header { background: var(--paper); }
+}
+
+/* ============================================================
+   13. 首页重绘：降噪 + 项目列表
+   去掉渐变描边、磷光外溢、悬浮位移与英文 kicker，
+   只留细边框建立秩序；装饰退后，阅读优先。
+   ============================================================ */
+
+/* 卡片：单层细边框，不再叠渐变 */
+.card {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--rule-strong);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+}
+[data-theme="light"] .card { background: var(--surface); }
+.card::before { display: none; }
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule-strong));
+  box-shadow: none;
+}
+.post-card::after { display: none; }
+.post-card:hover .title { color: var(--accent); }
+.post-card:hover .read-more { transform: none; }
+
+/* 浅色：白卡浮在米白纸上，靠两层极淡投影定边界 */
+[data-theme="light"] .card {
+  background: #FFFFFF;
+  border-color: #E8E5D8;
+  box-shadow:
+    0 1px 2px rgba(28, 31, 27, .04),
+    0 6px 16px -10px rgba(28, 31, 27, .10);
+}
+[data-theme="light"] .card:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, #E8E5D8);
+  box-shadow:
+    0 1px 2px rgba(28, 31, 27, .05),
+    0 10px 22px -12px rgba(28, 31, 27, .14);
+}
+
+/* 精选区从 4 列 bento 收到「左一右二」，块面更大、留白更整 */
+.bento {
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, .86fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 1rem;
+}
+.bento .b-lg { grid-column: 1; grid-row: 1 / span 2; padding: 1.6rem 1.7rem; }
+.bento .b-sm { grid-column: 2; padding: 1.15rem 1.3rem; }
+.bento .b-lg .title { font-size: 1.5rem; line-height: 1.4; text-wrap: balance; }
+.bento .b-lg .summary {
+  font-size: 1rem;
+  line-height: 1.78;
+  color: var(--muted);
+  max-width: 33rem;
+}
+.bento .b-sm .title { font-size: 1.02rem; line-height: 1.5; text-wrap: balance; }
+.bento .b-lg .date:first-child,
+.bento .b-sm .date:first-child { margin-top: 0; }
+
+/* 章节标题：右侧补一个「全部 →」，虚线让位到它前面 */
+.section-head::after { order: 1; }
+.section-head .more {
+  order: 2;
+  margin-left: .8rem;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  letter-spacing: .04em;
+  color: var(--muted);
+  text-transform: none;
+  white-space: nowrap;
+  transition: color 208ms var(--ease);
+}
+.section-head .more:hover { color: var(--accent); }
+
+/* 项目列表：目录式排布，不用卡片矩阵 */
+.proj-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.proj-item { border-bottom: 1px solid var(--rule); }
+.proj-item > a {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  gap: 1.3rem;
+  align-items: center;
+  padding: 1.15rem .3rem;
+  transition: background 234ms var(--ease);
+}
+.pi-idx {
+  font-family: var(--font-mono);
+  font-size: .74rem;
+  letter-spacing: .1em;
+  color: var(--faint);
+}
+.pi-body { display: flex; flex-direction: column; gap: .26rem; min-width: 0; }
+.pi-name {
+  font-size: 1.06rem;
+  font-weight: 600;
+  letter-spacing: -.005em;
+  color: var(--ink);
+  transition: color 234ms var(--ease);
+}
+.pi-desc { font-size: .92rem; line-height: 1.68; color: var(--muted); }
+.pi-meta {
+  font-family: var(--font-mono);
+  font-size: .74rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* 悬停时左侧浮出一条 2px 强调线，比整行变色克制 */
+.proj-item > a { position: relative; }
+.proj-item > a::before {
+  content: "";
+  position: absolute;
+  left: -.35rem;
+  top: .95rem;
+  bottom: .95rem;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 234ms var(--ease);
+}
+@media (hover: hover) {
+  .proj-item > a:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .proj-item > a:hover .pi-name { color: var(--accent); }
+  .proj-item > a:hover::before { opacity: 1; }
+}
+@media (max-width: 900px) {
+  .bento { grid-template-columns: 1fr; }
+  .bento .b-lg, .bento .b-sm { grid-column: auto; grid-row: auto; }
+  .bento .b-lg { padding: 1.3rem 1.25rem; }
+  .bento .b-lg .title { font-size: 1.28rem; }
+}
+@media (max-width: 640px) {
+  .proj-item > a { grid-template-columns: 1.9rem minmax(0, 1fr); gap: .85rem; padding: .95rem .2rem; }
+  .pi-meta { display: none; }
+  .pi-desc { font-size: .86rem; }
+  .section-head .more { font-size: .68rem; }
+}
+
+/* ============================================================
+   14. 开屏签名（首次访问，签名绘制约 1 秒）
+   退场完全由 CSS 负责：即使 JS 挂掉，遮罩也会自己消失，
+   绝不会把整页挡死。
+   ============================================================ */
+
+.sign-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.4rem;
+  background: var(--paper);
+  /* 画完停 180ms，再淡出 360ms（时长不变，签名是独立开屏，不参与全局 ×1.3）。
+     换用入场曲线：起步快、末段极缓，遮罩是「化开」而不是匀速消失。 */
+  will-change: opacity;
+  animation: signCurtainOut 360ms cubic-bezier(.22, 1, .36, 1) 1180ms forwards;
+}
+@keyframes signCurtainOut {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* 手动开关：给 html 加 sign-skip 可临时关闭开屏（默认每次进入首页都播） */
+html.sign-skip .sign-curtain { display: none; }
+
+/* 注册自定义属性，让渐变的停靠点可以被动画驱动 */
+@property --sign-p {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -14%;
+}
+
+.sign-stage { display: block; line-height: 0; }
+
+.sign-img {
+  /* 开屏 logo 从 42rem 缩到 21rem（原尺寸的一半），时长不变 */
+  width: min(21rem, 35vw);
+  height: auto;
+  /* 原图是浅灰笔迹：深色底反相成白，浅色底压成墨 */
+  filter: brightness(0) invert(1);
+  /* 14% 的软边 = 笔尖正落在纸上的过渡，不是硬切 */
+  -webkit-mask-image: linear-gradient(90deg,
+    #000 var(--sign-p), transparent calc(var(--sign-p) + 14%));
+  mask-image: linear-gradient(90deg,
+    #000 var(--sign-p), transparent calc(var(--sign-p) + 14%));
+  animation: signDraw 1s cubic-bezier(.52, .02, .38, 1) forwards;
+}
+[data-theme="light"] .sign-img { filter: brightness(0); }
+
+/* 起笔慢、行笔快、收笔稳 */
+@keyframes signDraw {
+  from { --sign-p: -14%; }
+  to   { --sign-p: 112%; }
+}
+
+.sign-motto {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  letter-spacing: .34em;
+  text-indent: .34em;
+  color: var(--muted);
+  opacity: 0;
+  animation: signMotto 460ms var(--ease-in) 760ms forwards;
+}
+@keyframes signMotto { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-curtain { display: none; }
 }

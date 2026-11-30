@@ -11,7 +11,8 @@
   --surface-2: #111823;
   --ink: #E6EBF2;
   --muted: #8B95A7;
-  --faint: #596273;
+  /* 原 #596273 只有 3.2:1，日期/计数/章节标题这些小字偏暗，提到 4.9:1 */
+  --faint: #76808F;
   --rule: rgba(255, 255, 255, .07);
   --rule-strong: rgba(255, 255, 255, .13);
   --accent: #4FE3C1;
@@ -23,7 +24,7 @@
   --code-ink: #C9D3E2;
   --code-token: #4FE3C1;
   --code-str: #E0B27A;
-  --code-com: #5A6373;
+  --code-com: #737D8D;
   --danger: #FF6B8A;
   --glass: rgba(255, 255, 255, .045);
   --glass-line: rgba(255, 255, 255, .09);
@@ -46,27 +47,29 @@
 }
 
 [data-theme="light"] {
-  /* 草稿纸 · 浅色 */
-  --void: #F4F3ED;
-  --paper: #F4F3ED;
-  --surface: #FCFBF5;
+  /* 印刷品 · 浅色：纸 + 墨 + 印章绿，靠明度分层 */
+  --void: #F6F5EF;
+  --paper: #F6F5EF;
+  --surface: #FFFFFF;
   --surface-2: #FFFFFF;
-  --ink: #1C1F1B;
-  --muted: #6E736B;
-  --faint: #9A9E93;
-  --rule: #E4E2D5;
-  --rule-strong: #D6D4C6;
-  --accent: #1E5F52;
+  /* 四级墨色整体压深一档：浅底上细字发虚，颜色不加深就压不住 */
+  --ink: #0E1109;
+  --body-ink: #1C1F18;
+  --muted: #43473E;
+  --faint: #5E6359;
+  --rule: #E2DECF;
+  --rule-strong: #CFCAB8;
+  --accent: #116B54;
   --accent-2: #5B4BC4;
   --accent-ink: #FCFBF5;
-  --accent-soft: #E6EDE8;
+  --accent-soft: #E3EEE9;
   --marker: #F0E266;
-  --code-bg: #EAE8DC;
-  --code-ink: #2A2E29;
-  --code-token: #1E5F52;
-  --code-str: #8A5A20;
-  --code-com: #A3A79B;
-  --danger: #B4432E;
+  --code-bg: #F4F2E7;
+  --code-ink: #1C1F18;
+  --code-token: #0C5A47;
+  --code-str: #7A4E18;
+  --code-com: #5E6359;
+  --danger: #A33A26;
   --glass: rgba(255, 255, 255, .55);
   --glass-line: rgba(28, 31, 27, .12);
   --glow-a: rgba(30, 95, 82, .055);
@@ -177,7 +180,7 @@ p { margin: 0.6rem 0; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color var(--ease) 160ms, border-color var(--ease) 160ms, transform 120ms;
+  transition: color var(--ease) 208ms, border-color var(--ease) 208ms, transform 156ms;
 }
 .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
 .theme-toggle:active { transform: scale(0.96); }
@@ -242,14 +245,16 @@ p { margin: 0.6rem 0; }
   letter-spacing: -0.02em;
   margin: 0 0 0.4rem;
 }
+/* 逐字浮现：动画自带 fill both，不依赖 JS 加 .played，避免某个时序下标题整体不可见 */
 .hero-title .char {
   display: inline-block;
-  opacity: 0;
-  filter: blur(2px);
-  transform: translateY(4px);
-  transition: opacity 0.4s var(--ease), filter 0.4s var(--ease), transform 0.4s var(--ease);
+  animation: charIn 0.598s var(--ease-in) both;
 }
-.hero-title.played .char { opacity: 1; filter: blur(0); transform: none; }
+@keyframes charIn {
+  from { opacity: 0; filter: blur(2px); transform: translateY(4px); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+.hero-title.played .char { animation-play-state: running; }
 .hero-intro { color: var(--muted); max-width: 36rem; }
 
 /* ---------------- 卡片 ---------------- */
@@ -263,7 +268,7 @@ p { margin: 0.6rem 0; }
   display: block;
   color: inherit;
   margin-bottom: 0.85rem;
-  transition: transform var(--ease) 180ms, border-color var(--ease) 180ms;
+  transition: transform var(--ease) 234ms, border-color var(--ease) 234ms;
 }
 .post-card:hover {
   transform: translateY(-3px);
@@ -318,7 +323,7 @@ a.tag:hover { background: var(--accent); color: var(--accent-ink); text-decorati
   border-radius: var(--radius);
   padding: 0.45rem 0.7rem;
   outline: none;
-  transition: border-color var(--ease) 160ms;
+  transition: border-color var(--ease) 208ms;
 }
 .search-input:focus { border-color: var(--accent); }
 .search-input::placeholder { color: var(--faint); }
@@ -361,7 +366,7 @@ a.tag:hover { background: var(--accent); color: var(--accent-ink); text-decorati
   border: 1px solid var(--rule-strong);
   border-radius: 2px;
   background: var(--surface);
-  transition: border-color 180ms var(--ease), background 180ms var(--ease);
+  transition: border-color 234ms var(--ease), background 234ms var(--ease);
 }
 .article-body .tasks li:hover::before { border-color: var(--accent); }
 .article-body .tasks li.done::before { background: var(--accent); border-color: var(--accent); }
@@ -425,7 +430,7 @@ a.tag:hover { background: var(--accent); color: var(--accent-ink); text-decorati
   cursor: pointer;
   padding: 0.1rem 0.4rem;
   border-radius: 2px;
-  transition: color var(--ease) 140ms, background var(--ease) 140ms;
+  transition: color var(--ease) 182ms, background var(--ease) 182ms;
 }
 .copy-btn:hover { color: var(--accent); background: var(--accent-soft); }
 .code-block pre {
@@ -476,7 +481,7 @@ a.tag:hover { background: var(--accent); color: var(--accent-ink); text-decorati
   display: block;
   color: var(--muted);
   padding: 0.15rem 0;
-  transition: color var(--ease) 140ms;
+  transition: color var(--ease) 182ms;
 }
 .toc a:hover { color: var(--ink); text-decoration: none; }
 .toc a.active { color: var(--accent); }
@@ -508,7 +513,7 @@ a.tag:hover { background: var(--accent); color: var(--accent-ink); text-decorati
   border-radius: var(--radius);
   padding: 0.7rem 1rem;
   color: inherit;
-  transition: border-color var(--ease) 160ms, transform var(--ease) 160ms;
+  transition: border-color var(--ease) 208ms, transform var(--ease) 208ms;
 }
 .pager a:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); }
 .pager .dir { font-family: var(--font-mono); font-size: 0.72rem; color: var(--faint); display: block; }
@@ -576,21 +581,18 @@ a.tag:hover { background: var(--accent); color: var(--accent-ink); text-decorati
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   padding: 0.4rem 1rem;
-  transition: background var(--ease) 160ms, color var(--ease) 160ms, transform 120ms;
+  transition: background var(--ease) 208ms, color var(--ease) 208ms, transform 156ms;
 }
 .btn:hover { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
 .btn:active { transform: scale(0.97); }
 
 /* ---------------- 入场动画 ---------------- */
 /* 只动 opacity：位移交给 .list-enter / fx 层，避免 transform 与 hover 打架 */
-.reveal {
-  opacity: 0;
-  transition: opacity 0.55s var(--ease-in);
-}
-.reveal.in-view { opacity: 1; }
-/* CSS 兜底：2s 后无论 JS/IO 是否触发，内容都要能看见 */
-@keyframes revealSafe { to { opacity: 1; } }
-.reveal { animation: revealSafe 1ms linear 1800ms forwards; }
+/* 默认可见。滚动淡入只是锦上添花，不能拿内容可见性去换 */
+.reveal { opacity: 1; }
+html.rv .reveal.in-view { opacity: 1; }
+/* 兜底交给 app.js 的巡检（700ms × 5），不再叠一层 CSS 动画：
+   动画的 forwards 会和 hover/transition 抢控制权 */
 
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 900px) {
@@ -613,27 +615,35 @@ a.tag:hover { background: var(--accent); color: var(--accent-ink); text-decorati
 /* ---------- 1. 跨页过渡（渐进增强） ---------- */
 @view-transition { navigation: auto; }
 
-::view-transition-old(root) { animation: vtOut 170ms var(--ease) both; }
-::view-transition-new(root) { animation: vtIn 280ms var(--ease-in) both; }
+/* 过渡层本身也铺底色：新旧快照交替的缝隙里不会露出浏览器白底 */
+::view-transition { background: #070A0F; }
+html[data-theme="light"]::view-transition { background: #F4F3ED; }
+
+::view-transition-old(root) { animation: vtOut 221ms var(--ease) both; }
+::view-transition-new(root) { animation: vtIn 364ms var(--ease-in) both; }
 @keyframes vtOut { to { opacity: 0; } }
 @keyframes vtIn { from { opacity: 0; transform: translateY(8px); } }
 
 /* 无跨页过渡能力时（file:// 直开即属此列）：入场兜底 */
 html.no-vt .container,
-html.no-vt .site-footer { animation: pageIn 340ms var(--ease-in) both; }
+html.no-vt .site-footer { animation: pageIn var(--t-enter, 442ms) var(--ease-in) both; }
 /* 离场：仅无跨页过渡时生效 */
 html.page-leave .container,
 html.page-leave .site-footer {
   animation: none;
   opacity: 0;
-  transform: translateY(-6px);
-  transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+  transform: translateY(calc(var(--d-enter, 8px) * -.5));
+  transition: opacity var(--t-page-mid, 208ms) var(--ease),
+              transform var(--t-page-mid, 208ms) var(--ease);
 }
-@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(var(--d-enter, 8px)); }
+}
 
 /* ---------- 2. 动态背景：纸纹 + 墨渍 ---------- */
 :root { --noise-op: .035; --ink-op: 0; }
-[data-theme="light"] { --noise-op: .06; --ink-op: .72; }
+/* 浅色下墨渍收到 .18、噪点压到 .045：背景的颗粒和色斑会吃掉小字的边缘 */
+[data-theme="light"] { --noise-op: .045; --ink-op: .18; }
 
 body::before {
   content: "";
@@ -677,7 +687,7 @@ body::after {
   background-size: 0% 1px;
   background-position: 0 100%;
   background-repeat: no-repeat;
-  transition: background-size 240ms var(--ease), color 160ms var(--ease);
+  transition: background-size 312ms var(--ease), color 208ms var(--ease);
   text-decoration: none;
 }
 .article-body a:hover,
@@ -688,7 +698,7 @@ body::after {
 
 /* ---------- 4. 卡片：拉伸链接 + 位移 + 箭头滑入 ---------- */
 .post-card { position: relative; padding-right: 2.4rem; overflow: hidden; }
-.post-card .title { transition: color 200ms var(--ease); }
+.post-card .title { transition: color 260ms var(--ease); }
 /* 整卡可点：标题链接铺满卡片；标签抬到上层仍可单独点击 */
 .post-card .title a { color: inherit; }
 .post-card .stretch { text-decoration: none; }
@@ -711,7 +721,7 @@ body::after {
   color: var(--accent);
   opacity: 0;
   transform: translateX(-6px);
-  transition: opacity 200ms var(--ease), transform 240ms var(--ease);
+  transition: opacity 260ms var(--ease), transform 312ms var(--ease);
 }
 .post-card:hover::after { opacity: 1; transform: translateX(0); }
 .post-card:hover .title { color: var(--accent); }
@@ -720,7 +730,7 @@ body::after {
 /* ---------- 5. 导航与主题按钮 ---------- */
 .site-nav a {
   position: relative;
-  transition: color 160ms var(--ease);
+  transition: color 208ms var(--ease);
 }
 .site-nav a::after {
   content: "";
@@ -732,14 +742,14 @@ body::after {
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 220ms var(--ease);
+  transition: transform 286ms var(--ease);
 }
 .site-nav a:hover::after,
 .site-nav a.active::after { transform: scaleX(1); }
 .site-nav a.active { border-bottom: none; padding-bottom: 0; }
 .site-nav a:active { transform: translateY(1px); }
 
-.theme-toggle { transition: color 160ms, border-color 160ms, transform 300ms var(--ease-in); }
+.theme-toggle { transition: color 208ms, border-color 208ms, transform 390ms var(--ease-in); }
 .theme-toggle:hover { transform: rotate(-14deg); }
 .theme-toggle:active { transform: scale(.92) rotate(-14deg); }
 
@@ -747,23 +757,23 @@ body::after {
 html.theme-anim *,
 html.theme-anim *::before,
 html.theme-anim *::after {
-  transition: background-color 240ms var(--ease),
-              border-color 240ms var(--ease),
-              color 240ms var(--ease),
-              fill 240ms var(--ease),
-              box-shadow 240ms var(--ease) !important;
+  transition: background-color 312ms var(--ease),
+              border-color 312ms var(--ease),
+              color 312ms var(--ease),
+              fill 312ms var(--ease),
+              box-shadow 312ms var(--ease) !important;
 }
 
 /* ---------- 6. 按钮 / 标签 / 输入框 ---------- */
 .btn, .tag, .copy-btn, .to-top {
-  transition: background 180ms var(--ease), color 180ms var(--ease),
-              border-color 180ms var(--ease), transform 120ms var(--ease);
+  transition: background 234ms var(--ease), color 234ms var(--ease),
+              border-color 234ms var(--ease), transform 156ms var(--ease);
 }
 .btn:active, .tag:active, .copy-btn:active, .to-top:active { transform: scale(.96); }
 a.tag:hover { transform: translateY(-1px); }
 
 .search-input {
-  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease), background 180ms var(--ease);
+  transition: border-color 234ms var(--ease), box-shadow 234ms var(--ease), background 234ms var(--ease);
 }
 /* 焦点态只用描边表达，不再叠加光晕/浏览器默认环，避免出现双层框 */
 .search-input:focus,
@@ -783,7 +793,7 @@ a.tag:hover { transform: translateY(-1px); }
 .post-card .stretch:focus-visible { outline: none; }
 
 /* ---------- 8. 顶栏滚动收缩 ---------- */
-.site-header { transition: box-shadow 260ms var(--ease), background-color 260ms var(--ease); }
+.site-header { transition: box-shadow 338ms var(--ease), background-color 338ms var(--ease); }
 .site-header.scrolled {
   box-shadow: 0 8px 20px -18px rgba(0, 0, 0, .55), inset 0 -1px 0 var(--rule-strong);
 }
@@ -808,34 +818,37 @@ a.tag:hover { transform: translateY(-1px); }
   opacity: 0;
   transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 240ms var(--ease), transform 240ms var(--ease-in),
-              border-color 180ms, color 180ms, background 180ms;
+  transition: opacity 312ms var(--ease), transform 312ms var(--ease-in),
+              border-color 234ms, color 234ms, background 234ms;
 }
 .to-top.show { opacity: 1; transform: none; pointer-events: auto; }
 .to-top:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 /* ---------- 10. 列表切换：逐条淡入 ---------- */
 /* 用 backwards 而非 both：动画结束后交还样式控制权，hover 位移才生效 */
-.list-enter > * { animation: itemIn 320ms var(--ease-in) backwards; }
+/* 时长/位移/错峰全部走 --t-item / --d-item / --stagger，由 SITE.motion 注入 */
+.list-enter > * { animation: itemIn var(--t-item, 416ms) var(--ease-in) backwards; }
 .list-enter > *:nth-child(1) { animation-delay: 0ms; }
-.list-enter > *:nth-child(2) { animation-delay: 30ms; }
-.list-enter > *:nth-child(3) { animation-delay: 60ms; }
-.list-enter > *:nth-child(4) { animation-delay: 90ms; }
-.list-enter > *:nth-child(5) { animation-delay: 120ms; }
-.list-enter > *:nth-child(6) { animation-delay: 150ms; }
-.list-enter > *:nth-child(7) { animation-delay: 180ms; }
-.list-enter > *:nth-child(8) { animation-delay: 210ms; }
+.list-enter > *:nth-child(2) { animation-delay: calc(var(--stagger, 52ms) * 1); }
+.list-enter > *:nth-child(3) { animation-delay: calc(var(--stagger, 52ms) * 2); }
+.list-enter > *:nth-child(4) { animation-delay: calc(var(--stagger, 52ms) * 3); }
+.list-enter > *:nth-child(5) { animation-delay: calc(var(--stagger, 52ms) * 4); }
+.list-enter > *:nth-child(6) { animation-delay: calc(var(--stagger, 52ms) * 5); }
+.list-enter > *:nth-child(7) { animation-delay: calc(var(--stagger, 52ms) * 6); }
+.list-enter > *:nth-child(8) { animation-delay: calc(var(--stagger, 52ms) * 7); }
+/* 第 9 项往后不再叠加，避免末尾等太久 */
+.list-enter > *:nth-child(n+9) { animation-delay: calc(var(--stagger, 52ms) * 7); }
 @keyframes itemIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(var(--d-item, 8px)); filter: blur(var(--blur-enter, 0)); }
+  to { opacity: 1; transform: none; filter: blur(0); }
 }
 
 /* ---------- 11. 代码块 / 表格 / 引用 ---------- */
-.code-block { transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease); }
+.code-block { transition: border-color 260ms var(--ease), box-shadow 260ms var(--ease); }
 .code-block:hover { border-color: var(--rule-strong); box-shadow: 0 6px 18px -16px rgba(0,0,0,.5); }
 .copy-btn.copied { color: var(--accent); background: var(--accent-soft); }
 
-.article-body blockquote { transition: background 220ms var(--ease), color 220ms var(--ease); }
+.article-body blockquote { transition: background 286ms var(--ease), color 286ms var(--ease); }
 .article-body blockquote:hover {
   background: color-mix(in srgb, var(--accent) 14%, var(--paper));
   color: var(--ink);
@@ -843,7 +856,7 @@ a.tag:hover { transform: translateY(-1px); }
 
 .article-body h2, .article-body h3 {
   scroll-margin-top: 4.5rem;
-  transition: color 200ms var(--ease);
+  transition: color 260ms var(--ease);
 }
 .article-body h2:hover, .article-body h3:hover { color: var(--accent); }
 
@@ -851,7 +864,7 @@ a.tag:hover { transform: translateY(-1px); }
 .toc a {
   position: relative;
   transform: translateX(0);
-  transition: color 160ms var(--ease), transform 200ms var(--ease);
+  transition: color 208ms var(--ease), transform 260ms var(--ease);
 }
 .toc a:hover { transform: translateX(3px); }
 .toc a.active::before {
@@ -863,32 +876,32 @@ a.tag:hover { transform: translateY(-1px); }
   height: 70%;
   transform: translateY(-50%);
   background: var(--accent);
-  animation: tocMark 240ms var(--ease-in);
+  animation: tocMark 312ms var(--ease-in);
 }
 @keyframes tocMark { from { transform: translateY(-50%) scaleY(0); } }
 
 /* ---------- 13. 上下篇 / 友链 / 时间线 ---------- */
-.pager a { transition: border-color 180ms var(--ease), transform 200ms var(--ease), background 180ms; }
+.pager a { transition: border-color 234ms var(--ease), transform 260ms var(--ease), background 234ms; }
 .pager a:hover { background: var(--surface); }
 .pager a:active { transform: translateY(0) scale(.995); }
 
-.link-card { transition: border-color 180ms var(--ease), transform 200ms var(--ease); }
+.link-card { transition: border-color 234ms var(--ease), transform 260ms var(--ease); }
 .link-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .link-card:hover .link-dot { background: var(--accent); color: var(--accent-ink); }
-.link-dot { transition: background 180ms var(--ease), color 180ms var(--ease); }
+.link-dot { transition: background 234ms var(--ease), color 234ms var(--ease); }
 
-.timeline li::before { transition: transform 200ms var(--ease), background 200ms; }
+.timeline li::before { transition: transform 260ms var(--ease), background 260ms; }
 .timeline li:hover::before { transform: scale(1.35); }
 
 /* ---------- 14. 联系项 / 空态 ---------- */
 .contact-item {
-  transition: transform 200ms var(--ease), border-color 200ms var(--ease);
+  transition: transform 260ms var(--ease), border-color 260ms var(--ease);
 }
 .contact-item:hover {
   transform: translateX(3px);
   border-bottom-color: var(--accent);
 }
-.empty { animation: itemIn 300ms var(--ease-in) backwards; }
+.empty { animation: itemIn 390ms var(--ease-in) backwards; }
 
 /* ---------- 15. 减少动画（兜底） ---------- */
 @media (prefers-reduced-motion: reduce) {

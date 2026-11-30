@@ -15,11 +15,67 @@ window.SITE = {
   theme: "dark",              // dark | light | system
   since: 2026,
 
+  /* ===== 动效总控 =====
+     preset 三选一：
+       silk  丝滑（默认）— 淡入 14px 上移，推近式转场，最稳
+       drift 水波        — 淡入 24px + 轻微模糊，交叉淡化转场，慢而柔
+       snap  干脆        — 淡入 8px + 微缩，横向滑动转场，快而利
+     下面每一项都可以单独覆盖 preset 的默认值，删掉就用 preset 的。 */
+  motion: {
+    preset: "silk",
+    // page: "push",       // push | crossfade | slide
+    // enter: 520,         // 整页入场时长 ms
+    // distance: 14,       // 入场位移 px
+    // stagger: 45,        // 列表逐项延迟 ms
+    // pageOut: 340        // 离场时长 ms
+  },
+
   // 关于页三段式（身份 / 态度 / 用途），可自行修改
   intro: [
     "清风，前端开发。",
     "白天写页面，晚上琢磨动效为什么掉帧。",
     "这里放那些在别处放不下的笔记。"
+  ],
+
+  /* 首页「项目」区读这里，按顺序取前 3 个。
+     项目详情页（projects.html）目前仍是手写，改项目时两处都要动。 */
+  projects: [
+    {
+      name: "重科小助手 App",
+      desc: "一站式解决校园同学的日常问题。",
+      meta: "Kotlin · Android",
+      href: "https://ea.qingfengstudio.cn",
+      out: true
+    },
+    {
+      name: "重科摇摇乐",
+      desc: "随机摇出和园、容园、校外的美食与娱乐去处。",
+      meta: "Web",
+      href: "https://choice.qingfengstudio.cn",
+      out: true
+    },
+    {
+      name: "小工具合集",
+      desc: "常用小工具收在一处，要用了直接打开。",
+      meta: "Web",
+      href: "https://kit.qingfengstudio.cn",
+      out: true
+    },
+    {
+      name: "批量照片处理",
+      desc: "批量修改照片信息与照片格式。",
+      meta: "Android · Windows",
+      href: "https://photo.qingfengstudio.cn/#contact",
+      repo: "https://github.com/Lee-Ja7/Batch-Photo-File-Info-Editor",
+      out: true
+    },
+    {
+      name: "汽水音乐批量分类",
+      desc: "将文件夹内的音乐一键分类并导入到汽水音乐歌单里面。",
+      meta: "Windows",
+      href: "https://qs-music.qingfengstudio.cn",
+      out: true
+    }
   ],
 
   nav: [
