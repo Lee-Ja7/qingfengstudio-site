@@ -1,0 +1,106 @@
+/* ============================================================
+   jhey.css — jhey.dev 原型迁移效果集（blog-motion-inspiration 配方）
+   1. 正文滚动遮罩渐显  pro-scroll-masking → post.html
+   2. 卡片指针追踪光边  anchor-hover-cards → 全站 .card（文章卡已换 ahc.css tile 版）
+   3. 精灵蒙版按钮      generative-sprite-masks → contact.html
+   红线：只动 transform/opacity/mask（scroll-driven）；无支持时全部静态可见。
+   ============================================================ */
+
+/* ---------- 1. 正文滚动遮罩渐显（scroll-driven mask） ----------
+   原理：注册 --srp 进度变量，view() timeline 驱动遮罩从段落下缘向上揭开。
+   不支持 animation-timeline / 减动效 / JS 失效 → --srp 恒为 1，内容完全可见。 */
+@property --srp {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+html.sr-ready .article-body > * {
+  -webkit-mask-image: linear-gradient(to bottom,
+    #000 calc(var(--srp) * 160% - 60%),
+    transparent calc(var(--srp) * 160% - 26%));
+  mask-image: linear-gradient(to bottom,
+    #000 calc(var(--srp) * 160% - 60%),
+    transparent calc(var(--srp) * 160% - 26%));
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* 首段不参与（避免首屏加载即被遮） */
+    html.sr-ready .article-body > *:not(:first-child) {
+      animation: jhey-srp linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+@keyframes jhey-srp {
+  from { --srp: 0; }
+  to   { --srp: 1; }
+}
+
+/* ---------- 2. 卡片指针追踪光边（anchor-hover-cards） ----------
+   ::before 是 scifi.css 的描边层（mask xor 只留 1px 边框）；
+   覆写其背景为「白热点跟随光标 + 慢转彩虹锥形」，悬停/聚焦时点亮。 */
+html.cg .card::before {
+  background:
+    radial-gradient(130px circle at var(--mx, 50%) var(--my, 38%),
+      rgba(255, 255, 255, .92),
+      transparent 62%),
+    conic-gradient(from calc(var(--ma, 0turn) + .1turn),
+      #4fe3c1, #7c6bff 28%, #ff8bd0 52%, #ffd68b 74%, #4fe3c1);
+  opacity: 0;
+}
+html.cg .card:hover::before,
+html.cg .card:focus-within::before {
+  opacity: 1;
+  animation: jhey-ma 3.2s linear infinite;
+}
+@keyframes jhey-ma { to { --ma: 1turn; } }
+@property --ma {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0turn;
+}
+
+/* ---------- 5. 精灵蒙版按钮（contact 等） ----------
+   @property 驱动 repeating-conic 角度按 steps 跳变，
+   hover 时描边像逐帧精灵图一样闪烁生成；不支持 @property 时退化为静态描边。 */
+@property --sm-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0turn;
+}
+.sprite-btn { position: relative; }
+.sprite-btn::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  padding: 2px;
+  background: repeating-conic-gradient(from var(--sm-a),
+    var(--accent) 0deg 16deg,
+    transparent 16deg 34deg,
+    color-mix(in srgb, var(--accent) 45%, transparent) 34deg 46deg,
+    transparent 46deg 60deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 180ms var(--ease);
+  pointer-events: none;
+}
+.sprite-btn:hover::after,
+.sprite-btn:focus-visible::after {
+  opacity: 1;
+  animation: jhey-sprite 560ms steps(8) 2;
+}
+@keyframes jhey-sprite { to { --sm-a: 1turn; } }
+
+
+/* ---------- 通用护栏 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html.cg .card:hover::before { animation: none; opacity: .5; }
+  .sprite-btn:hover::after { animation: none; opacity: 1; }
+}

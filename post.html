@@ -8,6 +8,7 @@
   <script>/* 首屏前定主题，避免深色用户闪白 */
   (function(){var m=localStorage.getItem("theme")||"dark";var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");})();
   </script>
+  <script src="assets/page-transition.js"></script>
   <style>/* 首帧底色：外链 CSS 到位前不让浏览器画白底 */
   html{background:#070A0F;color-scheme:dark}
   html[data-theme="light"]{background:#F4F3ED;color-scheme:light}
@@ -15,8 +16,14 @@
   <link rel="icon" type="image/png" href="assets/app-icon.png">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/page-transition.css">
   <link rel="stylesheet" href="assets/scifi.css">
-  </head>
+  <link rel="stylesheet" href="assets/glass-ui.css">
+  <link rel="stylesheet" href="assets/theme-vt.css">
+  <link rel="stylesheet" href="assets/glass-track.css">
+  <link rel="stylesheet" href="assets/jhey.css">
+    <link rel="stylesheet" href="assets/donglang-fx.css">
+</head>
 <body data-page="post">
   <div class="read-progress" id="read-progress"></div>
   <header class="site-header" id="site-header"></header>
@@ -25,7 +32,7 @@
     <div class="post-layout">
       <article>
         <header id="post-head"></header>
-        <div class="meta-line" style="margin:0.8rem 0 1.5rem" id="post-tags"></div>
+        <div class="meta-line" data-dl-clip style="margin:0.8rem 0 1.5rem" id="post-tags"></div>
         <div id="post-body"></div>
         <div class="pager" id="pager"></div>
       </article>
@@ -42,5 +49,9 @@
   <script src="assets/md.js"></script>
   <script src="assets/app.js"></script>
   <script src="assets/fx.js"></script>
+  <script src="assets/glass-track.js"></script>
+  <script src="assets/jhey.js"></script>
+  <script src="assets/realtime-contrib.js"></script>
+  <script src="assets/donglang-fx.js"></script>
 </body>
 </html>

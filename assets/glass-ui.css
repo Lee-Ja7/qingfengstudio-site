@@ -1,0 +1,229 @@
+/* ============================================================
+   glass-ui.css — 全站交互玻璃质感 + 弹性切换动画
+   移植自 lmxwl.cn 的 glass-radio-switch，改用本站绿色主题变量
+   加载顺序：style.css → scifi.css → contribution.css → glass-ui.css（最后覆盖）
+   原则：只动 transform/opacity/box-shadow/background；保留明暗双主题；
+         弹性缓动统一为本站 --ease-spring；reduced-motion 兜底。
+   ============================================================ */
+
+:root {
+  --glass-spring: cubic-bezier(0.37, 1.95, 0.66, 0.56); /* 点击回弹（lmxwl 灵魂） */
+  --glass-tint: rgba(255, 255, 255, 0.06);
+  --glass-line: rgba(255, 255, 255, 0.10);
+  --glass-hi: rgba(255, 255, 255, 0.15);
+  --glass-lo: rgba(0, 0, 0, 0.30);
+}
+html[data-theme="light"] {
+  --glass-tint: rgba(255, 255, 255, 0.55);
+  --glass-line: rgba(28, 31, 27, 0.12);
+  --glass-hi: rgba(255, 255, 255, 0.85);
+  --glass-lo: rgba(28, 31, 27, 0.10);
+}
+
+/* ---------- 通用玻璃基底 ---------- */
+.glassy {
+  background: var(--glass-tint) !important;
+  border: 1px solid var(--glass-line) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(120%);
+  box-shadow:
+    inset 1px 1px 4px var(--glass-hi),
+    inset -1px -1px 6px var(--glass-lo);
+}
+
+/* ---------- 按钮统一：玻璃质感 + 弹性点击 ---------- */
+.btn,
+.theme-toggle,
+.copy-btn,
+.to-top,
+.pager a,
+.tag,
+.search-input {
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+}
+
+.btn {
+  background: var(--glass-tint) !important;
+  border-color: var(--glass-line) !important;
+  box-shadow:
+    inset 1px 1px 3px var(--glass-hi),
+    inset -1px -1px 4px var(--glass-lo),
+    0 2px 8px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 420ms var(--glass-spring),
+    background 260ms var(--ease),
+    color 260ms var(--ease),
+    border-color 260ms var(--ease),
+    box-shadow 260ms var(--ease);
+}
+.btn:hover {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+  transform: translateY(-2px);
+  box-shadow:
+    inset 1px 1px 3px var(--glass-hi),
+    inset -1px -1px 4px var(--glass-lo),
+    0 0 16px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.btn:active { transform: scale(0.94) translateY(0); transition-duration: 120ms; }
+.btn-solid {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.btn-solid:hover { background: var(--accent) !important; filter: brightness(1.08); }
+
+/* ---------- Hero 行动按钮（全部文章 / RSS 订阅 / 关于）----------
+   悬停语义反转：文字由亮压暗，按钮底色由暗转亮（整体填充实色），
+   不再只是描边+微光的“背景不变”效果。 */
+.hero-actions .btn:hover,
+.hero-actions .btn:focus-visible {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: var(--accent) !important;
+  transform: translateY(-2px);
+  box-shadow:
+    inset 1px 1px 3px rgba(255, 255, 255, 0.22),
+    inset -1px -1px 4px rgba(0, 0, 0, 0.10),
+    0 8px 24px -8px color-mix(in srgb, var(--accent) 60%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+/* 实心按钮本已是亮底：悬停再提亮一档，保持三颗按钮都有“变亮”反馈 */
+.hero-actions .btn.btn-solid:hover,
+.hero-actions .btn.btn-solid:focus-visible {
+  background: color-mix(in srgb, var(--accent) 84%, #ffffff) !important;
+  color: var(--accent-ink) !important;
+  border-color: color-mix(in srgb, var(--accent) 84%, #ffffff) !important;
+  box-shadow:
+    inset 1px 1px 3px rgba(255, 255, 255, 0.35),
+    0 8px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 0 20px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.hero-actions .btn:active { transform: scale(0.96); transition-duration: 120ms; }
+
+/* 图标类按钮（主题切换 / 复制 / 回顶）：弹性回弹 */
+.theme-toggle,
+.copy-btn,
+.to-top {
+  background: var(--glass-tint) !important;
+  border-color: var(--glass-line) !important;
+  box-shadow:
+    inset 1px 1px 3px var(--glass-hi),
+    inset -1px -1px 4px var(--glass-lo);
+  transition:
+    transform 420ms var(--glass-spring),
+    color 260ms var(--ease),
+    border-color 260ms var(--ease),
+    background 260ms var(--ease),
+    box-shadow 260ms var(--ease);
+}
+.theme-toggle:hover,
+.copy-btn:hover {
+  color: var(--accent) !important;
+  border-color: var(--accent) !important;
+  box-shadow:
+    inset 1px 1px 3px var(--glass-hi),
+    inset -1px -1px 4px var(--glass-lo),
+    0 0 14px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.theme-toggle:hover { transform: rotate(-14deg) scale(1.06); }
+.theme-toggle:active { transform: scale(0.86) rotate(-14deg); transition-duration: 120ms; }
+.copy-btn:active { transform: scale(0.9); transition-duration: 120ms; }
+.to-top:hover { color: var(--accent) !important; border-color: var(--accent) !important; transform: translateY(-3px); }
+.to-top:active { transform: scale(0.9); transition-duration: 120ms; }
+
+/* ---------- 标签 / 分页：玻璃 + 弹性 ---------- */
+.tag,
+.pager a {
+  background: var(--glass-tint) !important;
+  border-color: var(--glass-line) !important;
+  box-shadow: inset 1px 1px 3px var(--glass-hi), inset -1px -1px 4px var(--glass-lo);
+  transition:
+    transform 420ms var(--glass-spring),
+    background 240ms var(--ease),
+    color 240ms var(--ease),
+    border-color 240ms var(--ease),
+    box-shadow 240ms var(--ease);
+}
+.tag:hover,
+.pager a:hover {
+  border-color: var(--accent) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.tag:active,
+.pager a:active { transform: scale(0.94); transition-duration: 120ms; }
+
+/* ---------- 搜索框：玻璃液面 + 聚焦发光 ---------- */
+.search-input {
+  background: var(--glass-tint) !important;
+  border-color: var(--glass-line) !important;
+  box-shadow: inset 1px 1px 4px var(--glass-hi), inset -1px -1px 5px var(--glass-lo);
+  transition: border-color 260ms var(--ease), box-shadow 260ms var(--ease), background 260ms var(--ease);
+}
+.search-input:focus,
+.search-input:focus-visible {
+  border-color: var(--accent) !important;
+  box-shadow:
+    inset 1px 1px 4px var(--glass-hi),
+    inset -1px -1px 5px var(--glass-lo),
+    0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* ---------- 导航 active：弹性滑入指示 ---------- */
+.site-nav a {
+  transition: color 260ms var(--ease), transform 420ms var(--glass-spring);
+}
+.site-nav a:hover { transform: translateY(-2px); }
+.site-nav a.active { border-bottom-color: var(--accent); }
+
+/* ---------- 卡片：轻玻璃液面 ---------- */
+.post-card,
+.link-card,
+.contact-item {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.post-card:hover,
+.link-card:hover {
+  box-shadow: 0 8px 28px -18px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ---------- 链接下划线展开：弹性过渡 ---------- */
+.article-body a,
+.site-footer a,
+.link-card a,
+.contact-item a {
+  transition: background-size 380ms var(--glass-spring), color 260ms var(--ease);
+}
+
+/* ---------- 主题切换：玻璃轨道 + 弹性滑块 ---------- */
+/* 主题按钮本身保留圆形图标，点击时外层轨道给一个液体回弹 */
+.theme-toggle { position: relative; overflow: hidden; }
+.theme-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--glass-hi), transparent 60%);
+  opacity: 0;
+  transition: opacity 240ms var(--ease), transform 420ms var(--glass-spring);
+  pointer-events: none;
+}
+.theme-toggle:hover::after { opacity: 1; }
+.theme-toggle:active::after { transform: scale(1.35); }
+
+/* ---------- Reduced motion：保留质感，去掉弹性位移 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .theme-toggle, .copy-btn, .to-top, .tag, .pager a, .site-nav a {
+    transition-duration: 120ms !important;
+    transition-timing-function: var(--ease) !important;
+  }
+  .btn:hover, .pager a:hover, .tag:hover, .site-nav a:hover,
+  .theme-toggle:hover, .to-top:hover { transform: none; }
+  .btn:active, .theme-toggle:active, .copy-btn:active,
+  .to-top:active, .tag:active, .pager a:active { transform: scale(0.98); }
+  .theme-toggle:hover::after { transform: none; }
+}

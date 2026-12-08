@@ -1,0 +1,84 @@
+/* ============================================================
+   glass-track.css — 通用「并列按钮滑动切换」轨道
+   给 .site-nav / .hero-actions / .filter-group 注入弹性玻璃滑块
+   滑块跟随 hover / active 项，弹性缓动（lmxwl 灵魂曲线）
+   ============================================================ */
+
+:root {
+  --track-spring: cubic-bezier(0.37, 1.95, 0.66, 0.56);
+  --track-tint: rgba(255, 255, 255, 0.14);
+  --track-line: rgba(255, 255, 255, 0.18);
+  --track-hi: rgba(255, 255, 255, 0.35);
+  --track-glow: rgba(255, 255, 255, 0.18);
+}
+html[data-theme="light"] {
+  --track-tint: rgba(30, 120, 96, 0.10);
+  --track-line: rgba(17, 107, 84, 0.20);
+  --track-hi: rgba(255, 255, 255, 0.7);
+  --track-glow: rgba(17, 107, 84, 0.12);
+}
+
+/* 容器：建立定位基准 */
+.glass-track {
+  position: relative;
+  isolation: isolate;
+}
+
+/* 滑块本体：玻璃液面 */
+.glass-slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  z-index: 0;
+  border-radius: 0.75rem;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--track-tint), transparent 70%);
+  border: 1px solid var(--track-line);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  box-shadow:
+    inset 1px 1px 3px var(--track-hi),
+    0 0 14px var(--track-glow);
+  opacity: 0;
+  transform: translateX(0) scaleX(1);
+  transform-origin: left center;
+  transition:
+    transform 460ms var(--track-spring),
+    width 380ms var(--ease, ease),
+    opacity 240ms ease;
+  will-change: transform, width;
+}
+.glass-slider.ready { opacity: 1; }
+
+/* 轨道内按钮浮于滑块之上，保留自身玻璃质感 */
+.glass-track > a,
+.glass-track > button {
+  position: relative;
+  z-index: 1;
+}
+
+/* 导航类：滑块贴着文字下方（细高光条），不遮挡 */
+.glass-track.nav-track .glass-slider {
+  top: auto;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  border: 0;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* filter 标签组：滑块为柔和胶囊 */
+.glass-track.chip-track .glass-slider {
+  border-radius: 999px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 75%);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: inset 1px 1px 3px var(--track-hi), 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-slider {
+    transition: transform 120ms ease, width 120ms ease, opacity 120ms ease;
+  }
+}

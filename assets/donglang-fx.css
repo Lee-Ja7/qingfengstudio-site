@@ -1,0 +1,26 @@
+/* donglang-fx.css — 三个动效的结构样式与降级护栏
+   来源：donglang.linter.top/effects/{clip-reveal, line-mask-reveal, stagger}
+   动画本体在 donglang-fx.js 里用 WAAPI 实现。
+   关键降级：这里不写任何 opacity:0 / clip-path 隐藏，元素默认始终可见；
+   初始隐藏只由 WAAPI 首帧 + fill:backwards 提供，脚本没跑也不白屏。 */
+
+/* ② 逐行遮罩升起：外层裁切一行，内层文字从下方升起 */
+.lmr-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em; /* 给下伸笔画留位，避免被裁掉 */
+}
+.lmr-line > span {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* ① 擦除揭示 / ③ 错峰淡入上移：无需结构样式，初始态由动画首帧提供 */
+
+/* 减少动态：直接呈现最终状态，所有位移/裁切都撤掉 */
+@media (prefers-reduced-motion: reduce) {
+  .lmr-line > span {
+    will-change: auto;
+    transform: none !important;
+  }
+}

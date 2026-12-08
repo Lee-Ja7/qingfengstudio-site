@@ -14,10 +14,9 @@
   contain: strict;
 }
 
-/* ---------------- 背景入场：80% → 100% 推近 ----------------
-   .fx-bg 保持全屏，直接 scale 起点 < 1；四周露出的就是 body 底色，
-   读作「从远处推近」，而不是「一块布在缩小」。
-   时长/起点由 SITE.motion 注入，窄屏自动收幅度。            */
+/* ---------------- 背景入场：仅淡入，不做缩放 ----------------
+   原先 scale(--bg-scale → 1) 的推近效果已取消；
+   时长与延时仍由 SITE.motion 注入，其余入场节奏保持不变。      */
 html.fx-bg-in .fx-bg {
   animation: bgEnter var(--t-bg, 1300ms) cubic-bezier(.22, .78, .3, 1) 104ms both;
 }
@@ -26,9 +25,9 @@ html.fx-bg-in.fx-bg-quick .fx-bg {
   animation-delay: 0ms;
 }
 @keyframes bgEnter {
-  from { transform: scale(var(--bg-scale, .8)); opacity: 0; }
+  from { opacity: 0; }
   22%  { opacity: 1; }
-  to   { transform: scale(1); opacity: 1; }
+  to   { opacity: 1; }
 }
 /* 入场期间画布让位给 CSS 网格：放大 25% 会让位图网格发虚，干脆先藏后显 */
 .fx-bg canvas { transition: opacity 338ms var(--ease); }
@@ -248,68 +247,6 @@ html.fx-bg-in .fx-bg canvas { opacity: 0; }
   transition: transform 90ms linear, border-color 312ms var(--ease), box-shadow 416ms var(--ease);
 }
 
-/* ---------------- 5. Bento 大卡片网格 ---------------- */
-.bento {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(8.2rem, auto);
-  gap: .85rem;
-  align-items: stretch;
-}
-.bento > .card { margin-bottom: 0; }
-
-.bento .b-lg {
-  grid-column: span 2;
-  grid-row: span 2;
-  display: flex;
-  flex-direction: column;
-  padding: 1.7rem 1.8rem;
-  min-height: 0;
-}
-.bento .b-lg .title {
-  font-size: 1.5rem;
-  line-height: 1.35;
-  letter-spacing: -.02em;
-  margin: .5rem 0 .7rem;
-}
-.bento .b-lg .summary {
-  font-size: .95rem;
-  max-width: 34rem;
-}
-.bento .b-sm {
-  padding: 1.1rem 1.2rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 7.6rem;
-}
-.bento .b-sm .title { font-size: .98rem; line-height: 1.5; margin: .35rem 0 0; }
-
-.b-lg .card-foot {
-  margin-top: auto;
-  padding-top: 1rem;
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-  flex-wrap: wrap;
-}
-.read-more {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: .74rem;
-  letter-spacing: .1em;
-  color: var(--accent);
-  transition: transform 364ms var(--ease-spring);
-}
-.post-card:hover .read-more { transform: translateX(5px); }
-.bento .kicker {
-  font-family: var(--font-mono);
-  font-size: .72rem;
-  letter-spacing: .18em;
-  color: var(--accent);
-  text-transform: uppercase;
-}
-
 /* 内页页头：与首页 Hero 拉开层次，但不到 Hero 的量级 */
 .container > h1 {
   font-size: clamp(1.9rem, 3.2vw, 2.6rem);
@@ -325,10 +262,6 @@ html.fx-bg-in .fx-bg canvas { opacity: 0; }
   gap: .85rem;
 }
 .post-grid .post-card { margin-bottom: 0; height: 100%; }
-
-/* Bento 里的功能卡（关于 / 联系） */
-.b-link .title { font-size: 1rem; margin: .4rem 0 .2rem; }
-.b-link .summary { font-size: .84rem; color: var(--muted); }
 
 /* 深底上日期/元信息提亮一档，保证可读 */
 .post-card .date { color: var(--muted); }
@@ -495,8 +428,6 @@ html.fx-bg-in .fx-bg canvas { opacity: 0; }
   letter-spacing: 0;
 }
 /* 浅色下不要再叠 opacity：0.65 会把对比度从 4.4 拽到 2.3 */
-.hero-stats .stat-note { margin-left: auto; color: var(--faint); }
-[data-theme="light"] .hero-stats .stat-note { opacity: 1; color: var(--muted); }
 .btn-solid {
   background: var(--accent);
   color: var(--accent-ink);
@@ -710,8 +641,6 @@ body {
   .post-layout > aside { order: -1; }
   .article-body { min-width: 0; }
   .hero-sign { display: none; }
-  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bento .b-lg { grid-column: span 2; grid-row: auto; min-height: 0; }
   .hero-title { font-size: clamp(1.85rem, 7.6vw, 2.4rem); }
   .card { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .container { padding: 2rem 1.15rem 3.5rem; }
@@ -771,16 +700,10 @@ body {
 @media (max-width: 640px) {
   /* 手机宽度只留 logo + 站名，副标题让位给主题按钮 */
   .brand-slash, .brand-sub { display: none; }
-  .bento { grid-template-columns: 1fr; grid-auto-rows: auto; }
-  .bento .b-lg, .bento .b-sm { grid-column: auto; }
-  .bento .b-lg { padding: 1.35rem 1.25rem; }
-  .bento .b-lg .title { font-size: 1.28rem; }
-  .bento .b-sm { padding: 1rem 1.1rem; }
   .post-grid { grid-template-columns: 1fr; }
   .hero { margin: 1.6rem 0 2rem; }
   .hero-brand { display: none; }
   .hero-stats { gap: .9rem 1.1rem; font-size: .68rem; }
-  .hero-stats .stat-note { display: none; }
   .card { padding: 1rem 1.1rem; }
   .article-body { font-size: .97rem; }
   #post-title { font-size: 1.45rem; }
@@ -838,7 +761,7 @@ body {
 }
 .proj-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .85rem;
 }
 .proj-card {
@@ -938,7 +861,10 @@ body {
 .proj-card.is-empty:hover { transform: none; border-color: var(--rule-strong); box-shadow: none; }
 .proj-card.is-empty:hover::before { opacity: .18; }
 
-@media (max-width: 1100px) {
+@media (max-width: 1199px) {
+  .proj-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 899px) {
   .proj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
@@ -984,7 +910,6 @@ body {
 }
 .post-card::after { display: none; }
 .post-card:hover .title { color: var(--accent); }
-.post-card:hover .read-more { transform: none; }
 
 /* 浅色：白卡浮在米白纸上，靠两层极淡投影定边界 */
 [data-theme="light"] .card {
@@ -1001,26 +926,6 @@ body {
     0 10px 22px -12px rgba(28, 31, 27, .14);
 }
 
-/* 精选区从 4 列 bento 收到「左一右二」，块面更大、留白更整 */
-.bento {
-  grid-template-columns: minmax(0, 1.14fr) minmax(0, .86fr);
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: auto;
-  gap: 1rem;
-}
-.bento .b-lg { grid-column: 1; grid-row: 1 / span 2; padding: 1.6rem 1.7rem; }
-.bento .b-sm { grid-column: 2; padding: 1.15rem 1.3rem; }
-.bento .b-lg .title { font-size: 1.5rem; line-height: 1.4; text-wrap: balance; }
-.bento .b-lg .summary {
-  font-size: 1rem;
-  line-height: 1.78;
-  color: var(--muted);
-  max-width: 33rem;
-}
-.bento .b-sm .title { font-size: 1.02rem; line-height: 1.5; text-wrap: balance; }
-.bento .b-lg .date:first-child,
-.bento .b-sm .date:first-child { margin-top: 0; }
-
 /* 章节标题：右侧补一个「全部 →」，虚线让位到它前面 */
 .section-head::after { order: 1; }
 .section-head .more {
@@ -1036,72 +941,9 @@ body {
 }
 .section-head .more:hover { color: var(--accent); }
 
-/* 项目列表：目录式排布，不用卡片矩阵 */
-.proj-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--rule);
-}
-.proj-item { border-bottom: 1px solid var(--rule); }
-.proj-item > a {
-  display: grid;
-  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
-  gap: 1.3rem;
-  align-items: center;
-  padding: 1.15rem .3rem;
-  transition: background 234ms var(--ease);
-}
-.pi-idx {
-  font-family: var(--font-mono);
-  font-size: .74rem;
-  letter-spacing: .1em;
-  color: var(--faint);
-}
-.pi-body { display: flex; flex-direction: column; gap: .26rem; min-width: 0; }
-.pi-name {
-  font-size: 1.06rem;
-  font-weight: 600;
-  letter-spacing: -.005em;
-  color: var(--ink);
-  transition: color 234ms var(--ease);
-}
-.pi-desc { font-size: .92rem; line-height: 1.68; color: var(--muted); }
-.pi-meta {
-  font-family: var(--font-mono);
-  font-size: .74rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-/* 悬停时左侧浮出一条 2px 强调线，比整行变色克制 */
-.proj-item > a { position: relative; }
-.proj-item > a::before {
-  content: "";
-  position: absolute;
-  left: -.35rem;
-  top: .95rem;
-  bottom: .95rem;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-  opacity: 0;
-  transition: opacity 234ms var(--ease);
-}
-@media (hover: hover) {
-  .proj-item > a:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-  .proj-item > a:hover .pi-name { color: var(--accent); }
-  .proj-item > a:hover::before { opacity: 1; }
-}
 @media (max-width: 900px) {
-  .bento { grid-template-columns: 1fr; }
-  .bento .b-lg, .bento .b-sm { grid-column: auto; grid-row: auto; }
-  .bento .b-lg { padding: 1.3rem 1.25rem; }
-  .bento .b-lg .title { font-size: 1.28rem; }
 }
 @media (max-width: 640px) {
-  .proj-item > a { grid-template-columns: 1.9rem minmax(0, 1fr); gap: .85rem; padding: .95rem .2rem; }
-  .pi-meta { display: none; }
-  .pi-desc { font-size: .86rem; }
   .section-head .more { font-size: .68rem; }
 }
 

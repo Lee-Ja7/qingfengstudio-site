@@ -8,11 +8,16 @@
   function motionOK() { return !mqReduce.matches; }
   /* 跨文档视图过渡需 http(s) 同源；file:// 直开一律走入场/离场兜底 */
   var vtOK = location.protocol !== "file:" && "startViewTransition" in document;
+  /* 同文档视图过渡（主题圆形扩散）不依赖网络与同源，file:// 也可用 */
+  var vtSameDoc = "startViewTransition" in document;
   if (!vtOK) document.documentElement.classList.add("no-vt");
 
   /* ---------- 工具 ---------- */
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function attr(s) {
+    return esc(s).replace(/"/g, "&quot;");
   }
   function qs(name) {
     return new URLSearchParams(location.search).get(name);
@@ -29,17 +34,10 @@
     var saved = localStorage.getItem("theme") || S.theme || "dark";
     var idx = Math.max(0, order.indexOf(saved));
     var icon = ["◐", "☀", "☾"];
-    var animTimer = 0;
 
-    function apply(animate) {
+    function apply() {
       var mode = order[idx];
       var dark = mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-      if (animate && motionOK()) {
-        var root = document.documentElement;
-        root.classList.add("theme-anim");
-        clearTimeout(animTimer);
-        animTimer = setTimeout(function () { root.classList.remove("theme-anim"); }, 416);
-      }
       document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       if (btn) {
         btn.textContent = icon[idx];
@@ -49,15 +47,95 @@
       localStorage.setItem("theme", mode);
       document.dispatchEvent(new CustomEvent("fx:theme"));
     }
-    apply(false);
+    apply();
+    /* 降级路径：整页遮罩交叉淡化。旧做法（html.theme-anim * 逐元素过渡 5 个属性）
+       每帧触发全页样式重算与重绘，明显卡顿；改为只动合成器 opacity 的遮罩，
+       遮罩取旧主题页面底色淡入盖住 → 瞬时切主题 → 淡出露出新主题，视觉等效且流畅。 */
+    var fadeTimers = [0, 0];
+    function applyWithOverlay() {
+      if (!motionOK()) { apply(); return; }
+      try {
+        var html = document.documentElement;
+        var bg = getComputedStyle(html).backgroundColor;
+        if (!bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent") {
+          bg = getComputedStyle(document.body).backgroundColor;
+        }
+        if (!bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent") bg = "#faf9f6";
+        var ov = document.createElement("div");
+        ov.className = "theme-fade-ov";
+        ov.style.background = bg;
+        /* 脚本中断兜底：硬性 900ms 后强制移除，页面永不长期被盖住 */
+        var removed = false;
+        var remove = function () {
+          if (removed) return;
+          removed = true;
+          clearTimeout(fadeTimers[0]); clearTimeout(fadeTimers[1]);
+          if (ov.parentNode) ov.parentNode.removeChild(ov);
+        };
+        window.setTimeout(remove, 900);
+        document.body.appendChild(ov);
+        void ov.offsetWidth; /* 强制回流，确保淡入过渡生效 */
+        ov.classList.add("on");
+        fadeTimers[0] = setTimeout(function () {
+          apply(); /* 被遮罩盖住时瞬时切换，无逐元素动画 */
+          ov.classList.remove("on");
+          fadeTimers[1] = setTimeout(remove, 220);
+        }, 180);
+      } catch (err) {
+        apply();
+      }
+    }
     if (btn) {
+      /* 圆形扩散换肤（View Transitions API，参照 theme-circle-reveal 规范）：
+         换到深色：旧页截图铺底，新主题快照用 clip-path circle 从按钮圆心长大至最远屏幕角；
+         换回浅色：反向，旧主题快照（深色）的圆收回按钮。
+         不支持 VT / 减动效 / 转场进行中 → 降级为整页遮罩交叉淡化（流畅版）。 */
+      var vtBusy = false;
       btn.addEventListener("click", function () {
         idx = (idx + 1) % order.length;
-        apply(true);
+        if (!vtSameDoc || !motionOK() || vtBusy) { applyWithOverlay(); return; }
+        var mode = order[idx];
+        var dark = mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var r = btn.getBoundingClientRect();
+        var cx = r.left + r.width / 2;
+        var cy = r.top + r.height / 2;
+        var rad = Math.round(Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy)));
+        var html = document.documentElement;
+        var prevDir = html.getAttribute("data-tcr-direction");
+        html.setAttribute("data-tcr-direction", dark ? "dark" : "light");
+        vtBusy = true;
+        var restored = false;
+        var restore = function () {
+          if (restored) return;
+          restored = true;
+          vtBusy = false;
+          if (prevDir === null) html.removeAttribute("data-tcr-direction");
+          else html.setAttribute("data-tcr-direction", prevDir);
+        };
+        try {
+          var t = document.startViewTransition(function () { apply(); });
+          t.ready.then(function () {
+            var small = "circle(0px at " + cx + "px " + cy + "px)";
+            var large = "circle(" + rad + "px at " + cx + "px " + cy + "px)";
+            var anim = html.animate(
+              { clipPath: dark ? [small, large] : [large, small] },
+              {
+                duration: 600,
+                easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+                pseudoElement: dark ? "::view-transition-new(root)" : "::view-transition-old(root)"
+              }
+            );
+            return anim.finished.catch(function () {});
+          }).catch(function () { /* 浏览器跳过截图：更新仍会完成，不另造动画 */ });
+          t.finished.then(restore, restore);
+        } catch (err) {
+          restore();
+          applyWithOverlay();
+        }
       });
     }
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-      if (order[idx] === "system") apply(true);
+      if (order[idx] === "system") applyWithOverlay();
     });
   }
 
@@ -71,7 +149,8 @@
     if (!host) return;
     var nav = S.nav.map(function (n) {
       var active = n.href === curFile() ? " active" : "";
-      return '<a href="' + n.href + '" class="' + active.trim() + '">' + n.label + "</a>";
+      var egg = n.label === "关于" ? " data-about-egg" : "";
+      return '<a href="' + n.href + '" class="' + active.trim() + '"' + egg + ">" + n.label + "</a>";
     }).join("");
     host.innerHTML =
       '<div class="header-inner">' +
@@ -80,6 +159,9 @@
       '<span class="brand-name">' + esc(S.en.toUpperCase()) + '</span>' +
       '<span class="brand-slash">/</span><span class="brand-sub">' + esc(S.name) + "</span></a>" +
       '<nav class="site-nav">' + nav + "</nav>" +
+      '<a class="theme-toggle github-link" href="https://github.com/Lee-Ja7" target="_blank" rel="noopener" title="GitHub 主页 · Lee-Ja7" aria-label="打开 GitHub 主页（新窗口）">' +
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>' +
+      "</a>" +
       '<button class="theme-toggle" id="theme-toggle" type="button" title="切换主题">◐</button>' +
       "</div>";
     initTheme();
@@ -93,6 +175,45 @@
       '<div><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">' + esc(S.icp) + "</a>" +
       '<span class="sep">|</span><a href="feed.xml">RSS</a>' +
       '<span class="sep">|</span>用 HTML 手写，无构建' + "</div>";
+  }
+
+  /* ---------- 彩蛋：连续点击导航「关于」5 次 ---------- */
+  function initAboutEgg() {
+    var KEY = "egg:about-clicks";
+    var TARGET = "https://tyy.qingfengstudio.cn/";
+    var LIMIT = 5;
+
+    function getCount() {
+      try { return parseInt(sessionStorage.getItem(KEY) || "0", 10) || 0; } catch (err) { return 0; }
+    }
+    function setCount(n) {
+      try { sessionStorage.setItem(KEY, String(n)); } catch (err) {}
+    }
+    function clearCount() {
+      try { sessionStorage.removeItem(KEY); } catch (err) {}
+    }
+
+    document.addEventListener("click", function (e) {
+      if (e.button !== 0 || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a || (a.target && a.target !== "_self")) return;
+
+      if (a.hasAttribute("data-about-egg")) {
+        var next = getCount() + 1;
+        if (next < LIMIT) {
+          setCount(next);
+          return;
+        }
+        clearCount();
+        e.preventDefault();
+        e.stopPropagation();
+        window.location.href = TARGET;
+        return;
+      }
+
+      /* 点了其他导航项就重新计数；页面外点击不影响 */
+      if (a.closest(".site-nav")) clearCount();
+    }, true);
   }
 
   /* ---------- 入场动画 ---------- */
@@ -128,33 +249,6 @@
     }, 700);
   }
 
-  /* Hero 逐字浮现（文章页标题用；首页大标题走 .hero-title--fx 的聚光渐变） */
-  function initHeroType() {
-    var list = document.querySelectorAll(".hero-title:not(.hero-title--fx)");
-    if (!list.length) return;
-    if (!motionOK()) {
-      list.forEach(function (h) { h.classList.add("played"); });
-      return;
-    }
-    list.forEach(function (h) {
-      if (h.dataset.typed) return;
-      h.dataset.typed = "1";
-      var text = h.textContent;
-      h.textContent = "";
-      text.split("").forEach(function (ch, i) {
-        var sp = document.createElement("span");
-        sp.className = "char";
-        sp.textContent = ch === " " ? "\u00A0" : ch;
-        /* 用 animationDelay 而不是 transitionDelay：动画自带 fill both，
-           即使 played 类没来得及加，字也会自己浮现出来 */
-        sp.style.animationDelay = Math.min(i, 24) * 34 + "ms";
-        h.appendChild(sp);
-      });
-      void h.offsetWidth;
-      h.classList.add("played");
-    });
-  }
-
   /* ---------- 通用：列表逐条淡入 ---------- */
   function animateList(el) {
     if (!el) return;
@@ -163,78 +257,60 @@
     el.classList.add("list-enter");
   }
 
-  /* ---------- 通用：文章卡片 ---------- */
-  /* 外层用 article + 拉伸链接，避免卡片里再嵌标签链接（<a> 不能嵌套） */
-  function postCard(p, idx) {
+  /* ---------- 通用：文章卡片（anchor-hover-cards 原版 tile 结构） ---------- */
+  /* 原版图标：terminal / film / globe / bars / scale / coin，含悬停微动画钩子 */
+  var T_ICONS = [
+    '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2.75" y="4.25" width="18.5" height="15.5" rx="2.5"/><path class="icon__prompt" d="M7 9.5 9.75 12 7 14.5"/><path class="icon__cursor" d="M12.5 14.5h4.5"/></svg>',
+    '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><defs><clipPath id="film-clip-' + Math.random().toString(36).slice(2, 8) + '"><rect x="2.75" y="3.5" width="18.5" height="17" rx="2.5"/></clipPath></defs><rect x="2.75" y="3.5" width="18.5" height="17" rx="2.5"/><path d="M7 3.5v17M17 3.5v17"/><g clip-path="url(#film-clip)"><g class="icon__strip"><path d="M4 5.625h1.5M4 9.875h1.5M4 14.125h1.5M4 18.375h1.5M4 22.625h1.5M4 26.875h1.5M4 31.125h1.5M4 35.375h1.5M18.5 5.625H20M18.5 9.875H20M18.5 14.125H20M18.5 18.375H20M18.5 22.625H20M18.5 26.875H20M18.5 31.125H20M18.5 35.375H20"/><path d="M7 20.5h10"/><path d="M10.75 9.75v4.5l3.5-2.25-3.5-2.25ZM10.75 26.75v4.5l3.5-2.25-3.5-2.25Z"/></g></g></svg>',
+    '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M4.25 7.5h15.5M4.25 16.5h15.5"/><circle class="icon__meridian icon__meridian--a" cx="12" cy="12" r="9"/><circle class="icon__meridian icon__meridian--b" cx="12" cy="12" r="9"/><circle class="icon__meridian icon__meridian--c" cx="12" cy="12" r="9"/></svg>',
+    '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 21h17"/><rect class="icon__bar" x="5.5" y="12.5" width="3" height="6.5" rx="0.75"/><rect class="icon__bar" x="10.5" y="8.5" width="3" height="10.5" rx="0.75"/><rect class="icon__bar" x="15.5" y="4.5" width="3" height="14.5" rx="0.75"/></svg>',
+    '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect class="icon__core" x="10.25" y="10.25" width="3.5" height="3.5" rx="0.75"/><path class="icon__arrow icon__arrow--nw" d="M4 8.5V4h4.5M4 4l4.5 4.5"/><path class="icon__arrow icon__arrow--ne" d="M15.5 4H20v4.5M20 4l-4.5 4.5"/><path class="icon__arrow icon__arrow--sw" d="M4 15.5V20h4.5M4 20l4.5-4.5"/><path class="icon__arrow icon__arrow--se" d="M20 15.5V20h-4.5M20 20l-4.5-4.5"/></svg>',
+    '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2.75" y="6" width="18.5" height="12" rx="2"/><path d="M6.25 12h.01M17.75 12h.01"/><circle class="icon__coin" cx="12" cy="12" r="2.75"/></svg>'
+  ];
+  var T_ARROW = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>';
+  var T_INDICATOR = '<div class="indicator" aria-hidden="true"><div class="indicator__base"></div><div class="indicator__tints">' +
+    [0, 1, 2, 3, 4, 5].map(function (i) {
+      return '<div class="indicator__tint indicator__tint--c' + i + '"></div>';
+    }).join("") + "</div></div>";
+
+  /* tile 卡片：area 用于首页网格（lead/a/b），列表页不传 */
+  function postCard(p, idx, area) {
     var num = String(idx + 1).padStart(2, "0");
-    var tags = p.tags.map(function (t) {
-      return '<a class="tag" href="posts.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + "</a>";
-    }).join("");
+    var ci = idx % 6;
     var cat = S.categories.find(function (c) { return c.slug === p.category; });
-    return '<article class="card post-card">' +
-      '<div class="date">' + num + " · " + p.date + (cat ? " · " + cat.name : "") + "</div>" +
-      '<h3 class="title"><a class="stretch" href="post.html?slug=' + encodeURIComponent(p.slug) + '">' + esc(p.title) + "</a></h3>" +
-      '<p class="summary">' + esc(p.summary) + "</p>" +
-      '<div class="card-meta">' + tags + "</div></article>";
+    var art = "<b>" + esc(p.date) + "</b> " + esc(cat ? cat.name : "") + "\n" +
+      "<i>" + readingTime(p.body) + " min</i>  <u>" +
+      p.tags.slice(0, 3).map(function (t) { return "#" + esc(t); }).join(" ") + "</u>";
+    var cls = "tile tile--c" + ci + (area ? " tile--" + area : "");
+    var search = (p.title + " " + p.summary + " " + p.tags.join(" ") + " " +
+      (cat ? cat.name : "") + " " + p.date).toLowerCase();
+    return '<li class="' + cls + '"' +
+      ' data-slug="' + attr(p.slug) + '"' +
+      ' data-search="' + attr(search) + '">' +
+      "<article>" +
+      '<div class="tile__meta">' + T_ICONS[ci] + " <span>" + num + "</span></div>" +
+      '<pre class="tile__art" aria-hidden="true">' + art + "</pre>" +
+      '<div class="tile__body"><h2>' + esc(p.title) + "</h2><p>" + esc(p.summary) + "</p>" +
+      '<a href="post.html?slug=' + encodeURIComponent(p.slug) + '">阅读全文' + T_ARROW + "</a>" +
+      "</div></article></li>";
   }
 
   /* ---------- 首页 ---------- */
-  /* 首页项目区：一条一条排，不做卡片矩阵 —— 读起来像目录，不像宣传页 */
-  function renderHomeProjects() {
-    var host = document.getElementById("home-projects");
-    if (!host) return;
-    var items = (S.projects || []).slice(0, 5);
-    if (!items.length) { host.parentNode.removeChild(host.previousElementSibling); host.remove(); return; }
-
-    host.innerHTML = items.map(function (p, i) {
-      var href = p.href || "projects.html";
-      var attrs = p.out ? ' target="_blank" rel="noopener"' : "";
-      return '<li class="proj-item">' +
-        '<a href="' + esc(href) + '"' + attrs + ">" +
-        '<span class="pi-idx">' + String(i + 1).padStart(2, "0") + "</span>" +
-        '<span class="pi-body">' +
-        '<span class="pi-name">' + esc(p.name) + "</span>" +
-        '<span class="pi-desc">' + esc(p.desc) + "</span>" +
-        "</span>" +
-        '<span class="pi-meta">' + esc(p.meta || "") + "</span>" +
-        "</a></li>";
-    }).join("");
-    animateList(host);
-  }
-
   function renderHome() {
     var sorted = P.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     var featured = document.getElementById("featured");
 
-    renderHomeProjects();
-
     if (featured) {
       var lead = sorted[0];
       var side = sorted.slice(1, 3);
-      var html = "";
+      var html = '<ul class="tiles tiles--home">';
 
-      if (lead) {
-        html += '<article class="card post-card b-lg">' +
-          '<div>' +
-          '<div class="date">' + lead.date + catName(lead) + "</div>" +
-          '<h3 class="title"><a class="stretch" href="post.html?slug=' + encodeURIComponent(lead.slug) + '">' + esc(lead.title) + "</a></h3>" +
-          '<p class="summary">' + esc(lead.summary) + "</p>" +
-          "</div>" +
-          '<div class="card-foot">' +
-          lead.tags.map(function (t) {
-            return '<a class="tag" href="posts.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + "</a>";
-          }).join("") +
-          '<span class="read-more">阅读全文 →</span>' +
-          "</div></article>";
-      }
-
-      side.forEach(function (p) {
-        html += '<article class="card post-card b-sm">' +
-          '<div class="date">' + p.date + catName(p) + "</div>" +
-          '<h3 class="title"><a class="stretch" href="post.html?slug=' + encodeURIComponent(p.slug) + '">' + esc(p.title) + "</a></h3>" +
-          "</article>";
+      if (lead) html += postCard(lead, 0, "lead");
+      side.forEach(function (p, i) {
+        html += postCard(p, i + 1, i === 0 ? "a" : "b");
       });
 
+      html += "</ul>" + T_INDICATOR;
       featured.innerHTML = html;
       animateList(featured);
     }
@@ -253,12 +329,6 @@
     }
     var ss = document.getElementById("stat-since");
     if (ss) ss.textContent = S.since;
-  }
-
-  function catName(p, plain) {
-    var c = S.categories.find(function (x) { return x.slug === p.category; });
-    if (!c) return "";
-    return plain ? c.name : " · " + c.name;
   }
 
   /* ---------- 列表页 ---------- */
@@ -285,26 +355,57 @@
     }
     if (input && q) input.value = q;
 
-    function filter() {
-      var kw = (input ? input.value : q || "").trim().toLowerCase();
-      var rows = P.filter(function (p) {
-        if (cat && p.category !== cat) return false;
-        if (tag && p.tags.indexOf(tag) === -1) return false;
-        if (kw) {
-          var hay = (p.title + p.summary + p.tags.join(" ")).toLowerCase();
-          if (hay.indexOf(kw) === -1) return false;
-        }
-        return true;
-      }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    /* 全部卡片只渲染一次，筛选靠 hidden 切换；
+       这样 layoutFlip 才能把留下的卡片滑到新位置、筛掉的卡片在原位淡出 */
+    var sorted = P.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var bySlug = {};
+    sorted.forEach(function (p) { bySlug[p.slug] = p; });
+    /* .indicator 必须紧跟 .tiles：ahc.css 用的是相邻兄弟选择器
+       (.tiles:has(...) + .indicator)，中间插入 .empty 会让锚点指示板失效。
+       故把 .empty 放到指示板之后，querySelector(".empty") 依然能取到。 */
+    list.innerHTML = '<ul class="tiles tiles--list">' +
+      sorted.map(function (p, i) { return postCard(p, i); }).join("") +
+      '</ul>' + T_INDICATOR + '<div class="empty" hidden>没有匹配的文章</div>';
 
-      if (rows.length) {
-        list.innerHTML = rows.map(function (p, i) { return postCard(p, i); }).join("");
-      } else {
-        list.innerHTML = '<div class="empty">没有匹配的文章</div>';
-      }
-      animateList(list);
-      if (count) count.textContent = rows.length;
+    var tiles = list.querySelector(".tiles");
+    var empty = list.querySelector(".empty");
+    var cards = tiles ? Array.prototype.slice.call(tiles.children).filter(function (el) {
+      return el.classList.contains("tile");
+    }) : [];
+    var firstRun = true;
+
+    function toggleCards() {
+      var kw = (input ? input.value : q || "").trim().toLowerCase();
+      var visible = 0;
+      cards.forEach(function (card) {
+        var p = bySlug[card.getAttribute("data-slug")];
+        var show = !!p;
+        if (show && cat && p.category !== cat) show = false;
+        if (show && tag && p.tags.indexOf(tag) === -1) show = false;
+        if (show && kw) {
+          var hay = card.getAttribute("data-search") || "";
+          if (hay.indexOf(kw) === -1) show = false;
+        }
+        card.hidden = !show;
+        if (show) {
+          visible++;
+          var num = card.querySelector(".tile__meta span");
+          if (num) num.textContent = String(visible).padStart(2, "0");
+        }
+      });
+      if (empty) empty.hidden = visible > 0;
+      if (count) count.textContent = visible;
+    }
+
+    function filter() {
+      var isInitial = firstRun;
+      var canFlip = !isInitial && window.layoutFlip && motionOK();
+      if (canFlip) window.layoutFlip(tiles, toggleCards);
+      else toggleCards();
+      firstRun = false;
+      if (isInitial) animateList(list); /* 首次入场保留原有错峰淡入 */
       if (input) {
+        var kw = input.value.trim().toLowerCase();
         var u = new URL(location.href);
         if (kw) u.searchParams.set("q", kw); else u.searchParams.delete("q");
         history.replaceState(null, "", u);
@@ -506,7 +607,9 @@
           return (p.title + p.summary + p.tags.join(" ") + p.body).toLowerCase().indexOf(kw) > -1;
         });
         list.innerHTML = rows.length
-          ? rows.map(function (p, i) { return postCard(p, i); }).join("")
+          ? '<ul class="tiles tiles--list">' +
+            rows.map(function (p, i) { return postCard(p, i); }).join("") +
+            "</ul>" + T_INDICATOR
           : '<div class="empty">没有匹配的文章</div>';
         animateList(list);
       }
@@ -566,7 +669,7 @@
       if (url.pathname === location.pathname && url.search === location.search) return;
       leaving = true;
       document.documentElement.classList.add("page-leave");
-      setTimeout(function () { location.href = url.href; }, 195);
+      setTimeout(function () { location.href = url.href; }, 110);
     });
     window.addEventListener("pageshow", function (ev) {
       if (ev.persisted) { leaving = false; document.documentElement.classList.remove("page-leave"); }
@@ -576,16 +679,16 @@
   /* ---------- 启动 ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     renderHeader();
+    initAboutEgg();
     renderFooter();
     var page = document.body.getAttribute("data-page");
-    if (page === "home") { renderHome(); initHeroType(); }
+    if (page === "home") renderHome();
     else if (page === "posts") renderList();
     else if (page === "post") renderPost();
     else if (page === "about") renderAbout();
     else if (page === "links") renderLinks();
     else if (page === "contact") renderContact();
     else if (page === "search") renderSearch();
-    else if (page === "404") initHeroType();
     initReveal();
     initScrollUI();
     initPageLeave();

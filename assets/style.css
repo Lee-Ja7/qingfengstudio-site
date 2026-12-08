@@ -185,6 +185,28 @@ p { margin: 0.6rem 0; }
 .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
 .theme-toggle:active { transform: scale(0.96); }
 
+/* 页头右上角 GitHub 跳转按钮：与主题按钮同规整，但保留自己的位移反馈 */
+.header-inner .github-link {
+  text-decoration: none;
+  flex: none;
+}
+.header-inner .github-link svg {
+  width: 1rem;
+  height: 1rem;
+  display: block;
+}
+.header-inner .github-link:hover,
+.header-inner .github-link:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.header-inner .github-link:active { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) {
+  .header-inner .github-link:hover,
+  .header-inner .github-link:focus-visible { transform: none; }
+}
+
 .container {
   max-width: var(--content-w);
   width: 100%;
@@ -245,16 +267,6 @@ p { margin: 0.6rem 0; }
   letter-spacing: -0.02em;
   margin: 0 0 0.4rem;
 }
-/* 逐字浮现：动画自带 fill both，不依赖 JS 加 .played，避免某个时序下标题整体不可见 */
-.hero-title .char {
-  display: inline-block;
-  animation: charIn 0.598s var(--ease-in) both;
-}
-@keyframes charIn {
-  from { opacity: 0; filter: blur(2px); transform: translateY(4px); }
-  to { opacity: 1; filter: blur(0); transform: none; }
-}
-.hero-title.played .char { animation-play-state: running; }
 .hero-intro { color: var(--muted); max-width: 36rem; }
 
 /* ---------------- 卡片 ---------------- */
@@ -486,7 +498,6 @@ a.tag:hover { background: var(--accent); color: var(--accent-ink); text-decorati
 .toc a:hover { color: var(--ink); text-decoration: none; }
 .toc a.active { color: var(--accent); }
 .toc a.lvl-3 { padding-left: 0.8rem; font-size: 0.78rem; }
-.toc-close { display: none; }
 
 /* ---------------- 阅读进度 ---------------- */
 .read-progress {
@@ -612,32 +623,28 @@ html.rv .reveal.in-view { opacity: 1; }
    动效层 v2 · 页面过渡 / 动态背景 / 交互状态
    ============================================================ */
 
-/* ---------- 1. 跨页过渡（渐进增强） ---------- */
-@view-transition { navigation: auto; }
+/* ---------- 1. 跨页过渡（渐进增强） ----------
+   双向滑动淡入淡出由 assets/page-transition.css 接管（每页 <head> 引入）：
+   前进旧页左移 24px 淡出、新页从右移入；后退反向；
+   220ms / cubic-bezier(0.22,1,0.36,1)，只动 transform/opacity。
+   Tab 栏按目标项相对当前项的位置决定方向（page-transition.js）。
+   主题圆形扩散（theme-vt.css）以更高优先级覆盖，换肤不受影响。 */
 
-/* 过渡层本身也铺底色：新旧快照交替的缝隙里不会露出浏览器白底 */
-::view-transition { background: #070A0F; }
-html[data-theme="light"]::view-transition { background: #F4F3ED; }
-
-::view-transition-old(root) { animation: vtOut 221ms var(--ease) both; }
-::view-transition-new(root) { animation: vtIn 364ms var(--ease-in) both; }
-@keyframes vtOut { to { opacity: 0; } }
-@keyframes vtIn { from { opacity: 0; transform: translateY(8px); } }
-
-/* 无跨页过渡能力时（file:// 直开即属此列）：入场兜底 */
+/* 无跨页过渡能力时（file:// 直开即属此列）：原地交叉淡化兜底——
+   只动 opacity、不挪位置（参照 crossfade 规范"旧的保持不动，新的原地淡入，
+   中间不透底色"的观感；整页导航做不到两帧同屏，取其"原地、纯透明度"内核）。 */
 html.no-vt .container,
-html.no-vt .site-footer { animation: pageIn var(--t-enter, 442ms) var(--ease-in) both; }
-/* 离场：仅无跨页过渡时生效 */
+html.no-vt .site-footer { animation: pageIn var(--pt-duration, 220ms) var(--pt-easing, cubic-bezier(0.22, 1, 0.36, 1)) both; }
+/* 离场：仅无跨页过渡时生效，短促淡出后立刻换页 */
 html.page-leave .container,
 html.page-leave .site-footer {
   animation: none;
   opacity: 0;
-  transform: translateY(calc(var(--d-enter, 8px) * -.5));
-  transition: opacity var(--t-page-mid, 208ms) var(--ease),
-              transform var(--t-page-mid, 208ms) var(--ease);
+  transform: none;
+  transition: opacity 110ms var(--ease);
 }
 @keyframes pageIn {
-  from { opacity: 0; transform: translateY(var(--d-enter, 8px)); }
+  from { opacity: 0; }
 }
 
 /* ---------- 2. 动态背景：纸纹 + 墨渍 ---------- */
@@ -753,15 +760,22 @@ body::after {
 .theme-toggle:hover { transform: rotate(-14deg); }
 .theme-toggle:active { transform: scale(.92) rotate(-14deg); }
 
-/* 主题切换时的颜色过渡（临时类，避免常驻过渡） */
-html.theme-anim *,
-html.theme-anim *::before,
-html.theme-anim *::after {
-  transition: background-color 312ms var(--ease),
-              border-color 312ms var(--ease),
-              color 312ms var(--ease),
-              fill 312ms var(--ease),
-              box-shadow 312ms var(--ease) !important;
+/* 主题切换降级动画（整页遮罩交叉淡化，app.js applyWithOverlay 驱动）：
+   旧做法 html.theme-anim * 对全页元素过渡 5 个属性，每帧全页重算重绘导致卡顿，
+   已废弃；改为单一 fixed 遮罩只动合成器 opacity —— 零样式重算，不掉帧。 */
+.theme-fade-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity;
+}
+.theme-fade-ov.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  /* 减动效：JS 已直接瞬时切换；万一遮罩残留，立即可见不留白 */
+  .theme-fade-ov { display: none; }
 }
 
 /* ---------- 6. 按钮 / 标签 / 输入框 ---------- */
@@ -906,7 +920,7 @@ a.tag:hover { transform: translateY(-1px); }
 /* ---------- 15. 减少动画（兜底） ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reveal, .hero-title .char {
+  .reveal {
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;

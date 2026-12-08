@@ -1,0 +1,154 @@
+/* ============================================================
+   Contribution Graph · 移植自 gaoxiaomo.github.io 热力贡献图
+   配色已改为本站绿色主题（accent #4FE3C1 / #116B54），适配明暗双主题
+   ============================================================ */
+.contributions {
+  --c0: #101d19;
+  --c1: #143d31;
+  --c2: #1a6049;
+  --c3: #2b9a73;
+  --c4: #4FE3C1;
+  padding: 0 0 1.6rem;
+  animation: contribIn 400ms var(--ease-in) both;
+}
+html[data-theme="light"] .contributions {
+  --c0: #E3EEE9;
+  --c1: #BFE0D2;
+  --c2: #86C9AC;
+  --c3: #3D9E77;
+  --c4: #116B54;
+}
+@keyframes contribIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.contributions-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin: .5rem 0 1rem;
+  font-family: var(--font-mono);
+}
+.contributions-heading > div { display: flex; align-items: center; gap: .6rem; }
+.contributions-heading > div > span {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: .85rem;
+}
+.contributions-heading h2 {
+  margin: 0;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: .04em;
+}
+.contributions-heading p {
+  margin: 0;
+  font-size: .62rem;
+  color: var(--muted);
+  letter-spacing: .04em;
+}
+.contributions-heading strong { color: var(--ink); font-size: .8rem; }
+
+.contribution-board {
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 1.15rem 1.2rem .95rem;
+}
+.contribution-scroll {
+  overflow-x: auto;
+  padding-bottom: .45rem;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+.contribution-months {
+  display: grid;
+  grid-template-columns: repeat(53, 13px);
+  gap: 4px;
+  min-width: 897px;
+  margin: 0 0 .45rem;
+  font-family: var(--font-mono);
+  font-size: .5rem;
+  color: var(--muted);
+}
+.contribution-months span { white-space: nowrap; }
+.contribution-chart {
+  display: grid;
+  grid-template-rows: repeat(7, 13px);
+  grid-template-columns: repeat(53, 13px);
+  gap: 4px;
+  width: max-content;
+  min-width: 897px;
+}
+.contribution-cell,
+.contribution-legend i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--c0);
+}
+.contribution-cell {
+  position: relative;
+  /* 试验：延迟与过渡时长均归零，悬停即时切换 */
+  transition:
+    transform 0ms var(--ease) 0ms,
+    border-color 0ms var(--ease) 0ms,
+    box-shadow 0ms var(--ease) 0ms;
+  will-change: transform;
+}
+/* 透明命中层：向四周各扩 3px，盖满 4px 格缝；
+   两侧在缝中央保留 2px 重叠带，抵消亚像素/整数坐标取整带来的 1px 死区。
+   不占布局、不画任何像素，只扩大 :hover / title 的可触发范围。 */
+.contribution-cell::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 3px;
+}
+.contribution-cell:hover {
+  /* 进入与离开都不延迟 */
+  transition-delay: 0ms;
+  transform: scale(1.18);
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent),
+    0 0 9px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.contribution-cell.level-1,
+.contribution-legend .level-1 { background: var(--c1); }
+.contribution-cell.level-2,
+.contribution-legend .level-2 { background: var(--c2); }
+.contribution-cell.level-3,
+.contribution-legend .level-3 { background: var(--c3); }
+.contribution-cell.level-4,
+.contribution-legend .level-4 { background: var(--c4); }
+
+.contribution-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: .65rem;
+  font-family: var(--font-mono);
+  font-size: .52rem;
+  color: var(--muted);
+  letter-spacing: .03em;
+}
+.contribution-legend { display: flex; align-items: center; gap: 4px; }
+.contribution-legend i { width: 9px; height: 9px; }
+
+@media (max-width: 600px) {
+  .contributions-heading { flex-direction: column; align-items: flex-start; gap: .5rem; }
+  .contribution-board { padding: .9rem .8rem .75rem; }
+  .contribution-scroll { direction: rtl; }
+  .contribution-months, .contribution-chart { direction: ltr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contributions { animation: none; }
+  .contribution-cell { transition: none; will-change: auto; }
+  .contribution-cell:hover { transform: none; }
+}

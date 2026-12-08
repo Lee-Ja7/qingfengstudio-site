@@ -1,0 +1,431 @@
+/* ============================================================
+   ahc.css — anchor-hover-cards（jhey.dev）近乎 1:1 迁移
+   原版机制全保留：
+   - .tiles bento 网格，每卡独立 --hue 色相
+   - 悬停：tile__body 上滑显现 / 链接+箭头浮现 / 图标与 art 行染色
+   - CSS Anchor Positioning：悬停卡成为 --a 锚点，.indicator 滑到其上，
+     铺 24px 网格纹理板 + plus-lighter 色相叠层（逐卡染色）
+   - 图标微动画（prompt/cursor/strip/meridian/bar/coin/breathe）
+   改造点（仅作用域，不改视觉/行为）：
+   - 变量挂 .tiles 作用域（--line/--muted 等不泄漏全局）
+   - 裸 article 选择器 → .tiles .tile article
+   - light-dark() 随站点 html[data-theme] 的 color-scheme 自动切换
+   - 网格布局适配站点内容：首页 lead(2×2)+a+b；列表页 4→3→2→1 列
+   ============================================================ */
+
+.tiles,
+.indicator {
+  --speed: .32s;
+  --fade: .2s;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --chroma: 1;
+  --gap: .75rem;
+  --radius: 1.25rem;
+  --ink: light-dark(hsl(0 0% 8%), hsl(0 0% 92%));
+  --muted: light-dark(hsl(0 0% 40%), hsl(0 0% 58%));
+  --line: light-dark(hsl(0 0% 0% / .08), hsl(0 0% 100% / .08));
+  --surface: light-dark(hsl(0 0% 100% / .72), hsl(0 0% 5% / .72));
+  --plate: light-dark(hsl(0 0% 95%), hsl(0 0% 10%));
+  --hairline: light-dark(hsl(0 0% 0% / .08), hsl(0 0% 100% / .08));
+  --lift: 0 1px 2px light-dark(hsl(0 0% 0% / .12), hsl(0 0% 0% / .5)),
+    0 4px 8px -3px light-dark(hsl(0 0% 0% / .16), hsl(0 0% 0% / .6)),
+    0 12px 24px -12px light-dark(hsl(0 0% 0% / .24), hsl(0 0% 0% / .7));
+  --c0: 30;
+  --c1: 280;
+  --c2: 210;
+  --c3: 340;
+  --c4: 170;
+  --c5: 120;
+}
+
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--gap);
+}
+
+/* indicator 的定位宿主：必须是普通块级盒。
+   列数完全由内部 .tiles--list 决定；外层若再套 display:grid，
+   内层网格会被挤进第一列，右侧出现大片留白、卡片被压成细长条。
+   用 #id 优先级兜底，避免旧的 .post-grid 类被误加回来时复发。 */
+#featured,
+#post-list {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+}
+
+/* ---------- 网格布局（内容适配） ---------- */
+.tiles--home {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(13.5rem, auto));
+  grid-template-areas: "lead lead a b" "lead lead a b";
+}
+.tile--lead { grid-area: lead; --hue: var(--c0); }
+.tile--a { grid-area: a; --hue: var(--c1); }
+.tile--b { grid-area: b; --hue: var(--c2); }
+
+/* 列表页 4→3→2→1 列。minmax(0, 1fr) 很关键：
+   .tile__art 用了 white-space:pre，纯 1fr 的 auto 最小尺寸
+   会被长行撑开，导致整行错位；0 下限保证横屏铺满、竖屏不溢出。 */
+.tiles--list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(12.5rem, auto);
+}
+@media (max-width: 1199px) {
+  .tiles--list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 899px) {
+  .tiles--list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles--home {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: none;
+    grid-auto-rows: minmax(11rem, auto);
+  }
+  .tile--lead, .tile--a, .tile--b { grid-area: auto; }
+}
+@media (max-width: 639px) {
+  .tiles--list { grid-template-columns: minmax(0, 1fr); }
+}
+
+.tile {
+  padding: calc(var(--gap) * .5);
+  display: grid;
+}
+
+/* ---------- 卡面（原版 article 规则） ---------- */
+.tiles .tile article {
+  --tint: light-dark(
+    hsl(var(--hue) calc(var(--chroma) * 70%) 42%),
+    hsl(var(--hue) calc(var(--chroma) * 70%) 62%)
+  );
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  font-family: Geist, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: var(--ink);
+}
+
+.tiles .tile article:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* ---------- 结构块（原版） ---------- */
+.tile__meta {
+  grid-row: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+}
+.tile__meta span {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: .75rem;
+  color: var(--muted);
+}
+
+.tile__art {
+  grid-row: 2;
+  align-self: start;
+  margin: 2rem 0 1.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: .8125rem;
+  line-height: 1.8;
+  color: var(--muted);
+  white-space: pre;
+  overflow: hidden;
+}
+.tile__art b { font-weight: 500; color: var(--ink); }
+.tile__art i { font-style: normal; transition: color var(--speed) var(--ease); }
+.tile__art u { text-decoration-color: var(--line); text-underline-offset: .2em; }
+
+.tile__body {
+  --reveal: 2.25rem;
+  grid-row: 3;
+  translate: 0 var(--reveal);
+  transition: translate var(--speed) var(--ease);
+}
+.tiles--list .tile__body h2 {
+  margin: 0 0 .25rem;
+  font-size: 1.25rem;
+  font-weight: 450;
+  letter-spacing: -.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tiles--list .tile__body p {
+  margin: 0;
+  max-width: 34ch;
+  font-size: .9375rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tile__body a {
+  display: inline-flex;
+  align-items: center;
+  gap: .375em;
+  height: 1.5rem;
+  margin-top: .75rem;
+  font-size: .9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--tint);
+  text-decoration: none;
+  text-underline-offset: .25em;
+  outline: none;
+  opacity: 0;
+  transition: opacity var(--speed) var(--ease);
+}
+.tile__body a:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.tile__body a:focus-visible { text-decoration: underline; }
+.tile__body a svg {
+  width: 1em;
+  stroke-width: 1.75;
+  transition: translate var(--speed) var(--ease);
+}
+
+/* lead（对应原版 develop 大卡）与其余卡的头衔字号 */
+.tile--lead .tile__body h2 { font-size: 2rem; letter-spacing: -.03em; }
+@media (min-width: 900px) {
+  :is(.tile--a, .tile--b) .tile__body h2 { font-size: 1.5rem; letter-spacing: -.025em; }
+}
+
+/* ---------- 图标（原版） ---------- */
+.icon {
+  width: 2rem;
+  overflow: visible;
+  color: var(--muted);
+  transition: color var(--speed) var(--ease);
+}
+.icon * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.25;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tile--lead .icon { width: 2.75rem; }
+.tile--lead .icon * { stroke-width: 1.5; }
+@media (min-width: 900px) {
+  :is(.tile--a, .tile--b) .icon { width: 2.25rem; }
+}
+
+.icon__cursor { transform-origin: left center; }
+.icon__bar { transform-origin: bottom center; }
+.icon__meridian--a, .icon__meridian--c { scale: .5 1; }
+.icon__arrow--nw { --dx: -1; --dy: -1; }
+.icon__arrow--ne { --dx: 1; --dy: -1; }
+.icon__arrow--sw { --dx: -1; --dy: 1; }
+.icon__arrow--se { --dx: 1; --dy: 1; }
+
+/* ---------- 悬停 / 聚焦（原版逻辑） ---------- */
+:is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible))>article {
+  anchor-name: --a;
+}
+/* 原版关键一步：悬停卡自身的底也切成 --plate，
+   这样 indicator 的网格板 + 色相叠层才能透出来（少了这条就只剩滑动文字） */
+:is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible))>article:before {
+  background: var(--plate);
+}
+:is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) :is(.icon, .tile__art i) {
+  color: var(--tint);
+}
+:is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .tile__body {
+  translate: 0 0;
+}
+:is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .tile__body a {
+  opacity: 1;
+}
+:is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .tile__body a svg {
+  translate: .25em 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__prompt {
+    animation: ahc-prompt-nudge .6s var(--ease);
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__cursor {
+    animation: ahc-cursor-type .35s var(--ease), ahc-cursor-blink .9s steps(1) .35s 2;
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__strip {
+    animation: ahc-advance .75s cubic-bezier(.65, 0, .35, 1);
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__meridian--a {
+    animation: ahc-globe-a 1.2s linear;
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__meridian--b {
+    animation: ahc-globe-b 1.2s linear;
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__meridian--c {
+    animation: ahc-globe-c 1.2s linear;
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__bar {
+    animation: ahc-bar-refresh .7s cubic-bezier(.3, 0, .2, 1);
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__bar:nth-of-type(2) {
+    animation-delay: .06s;
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__bar:nth-of-type(3) {
+    animation-delay: .12s;
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__coin {
+    animation: ahc-coin-flip .8s ease-in-out;
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__arrow {
+    animation: ahc-breathe 1.1s cubic-bezier(.3, 0, .3, 1);
+  }
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible)) .icon__core {
+    animation: ahc-breathe-core 1.1s cubic-bezier(.3, 0, .3, 1);
+  }
+}
+
+@keyframes ahc-prompt-nudge { 40% { translate: 1.25px 0; } }
+@keyframes ahc-cursor-type { 0% { scale: 0 1; } }
+@keyframes ahc-cursor-blink { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes ahc-advance { 75% { translate: 0 -17.75px; } to { translate: 0 -17px; } }
+@keyframes ahc-breathe {
+  22% { translate: calc(var(--dx) * 2.5px) calc(var(--dy) * 2.5px); }
+  45% { translate: calc(var(--dx) * -.6px) calc(var(--dy) * -.6px); }
+  68% { translate: calc(var(--dx) * 1.4px) calc(var(--dy) * 1.4px); }
+  88% { translate: calc(var(--dx) * -.2px) calc(var(--dy) * -.2px); }
+}
+@keyframes ahc-breathe-core {
+  22% { scale: 1.9; }
+  45% { scale: .85; }
+  68% { scale: 1.45; }
+  88% { scale: .95; }
+}
+@keyframes ahc-bar-refresh { 35% { scale: 1 .3; } }
+@keyframes ahc-coin-flip { 25% { scale: 0 1; } 50% { scale: 1 1; } 75% { scale: 0 1; } }
+@keyframes ahc-globe-a {
+  0% { scale: .5 1; } 26.7% { scale: .707 1; } 34.7% { scale: .866 1; }
+  39.9% { scale: .966 1; } 43.8% { scale: 1 1; } 47% { scale: .966 1; }
+  50% { scale: .866 1; } 53% { scale: .707 1; } 56.2% { scale: .5 1; }
+  60.1% { scale: .259 1; } 65.3% { scale: 0 1; } 73.3% { scale: .259 1; }
+  to { scale: .5 1; }
+}
+@keyframes ahc-globe-b {
+  0% { scale: 1 1; } 26.7% { scale: .966 1; } 34.7% { scale: .866 1; }
+  39.9% { scale: .707 1; } 43.8% { scale: .5 1; } 47% { scale: .259 1; }
+  50% { scale: 0 1; } 53% { scale: .259 1; } 56.2% { scale: .5 1; }
+  60.1% { scale: .707 1; } 65.3% { scale: .866 1; } 73.3% { scale: .966 1; }
+  to { scale: 1 1; }
+}
+@keyframes ahc-globe-c {
+  0% { scale: .5 1; } 26.7% { scale: .259 1; } 34.7% { scale: 0 1; }
+  39.9% { scale: .259 1; } 43.8% { scale: .5 1; } 47% { scale: .707 1; }
+  50% { scale: .866 1; } 53% { scale: .966 1; } 56.2% { scale: 1 1; }
+  60.1% { scale: .966 1; } 65.3% { scale: .866 1; } 73.3% { scale: .707 1; }
+  to { scale: .5 1; }
+}
+
+/* ---------- 滑行指示板（CSS Anchor Positioning，原版） ---------- */
+.indicator {
+  position: absolute;
+  position-anchor: --a;
+  inset: anchor(inside);
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--fade) ease-out, inset 0s var(--fade) allow-discrete;
+}
+.tiles:has(>.tile:hover, :focus-visible) + .indicator {
+  opacity: 1;
+  transition: opacity var(--fade) ease-out, inset var(--speed) var(--ease);
+}
+
+:is(.indicator__base, .indicator__tints, .indicator__tint) {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.indicator__tints { isolation: isolate; }
+.indicator__tint {
+  --c: light-dark(
+    hsl(var(--hue) calc(var(--chroma) * 70%) 45%),
+    hsl(var(--hue) calc(var(--chroma) * 70%) 60%)
+  );
+  mix-blend-mode: plus-lighter;
+  opacity: 0;
+  transition: opacity var(--speed) var(--ease);
+}
+.indicator__tint--c0 { --hue: var(--c0); }
+.indicator__tint--c1 { --hue: var(--c1); }
+.indicator__tint--c2 { --hue: var(--c2); }
+.indicator__tint--c3 { --hue: var(--c3); }
+.indicator__tint--c4 { --hue: var(--c4); }
+.indicator__tint--c5 { --hue: var(--c5); }
+
+.tiles:is(
+    :not(:has(:focus-visible)):has(>.tile--c0:hover),
+    :has(>.tile--c0 :focus-visible)) + .indicator .indicator__tint--c0,
+.tiles:is(
+    :not(:has(:focus-visible)):has(>.tile--c1:hover),
+    :has(>.tile--c1 :focus-visible)) + .indicator .indicator__tint--c1,
+.tiles:is(
+    :not(:has(:focus-visible)):has(>.tile--c2:hover),
+    :has(>.tile--c2 :focus-visible)) + .indicator .indicator__tint--c2,
+.tiles:is(
+    :not(:has(:focus-visible)):has(>.tile--c3:hover),
+    :has(>.tile--c3 :focus-visible)) + .indicator .indicator__tint--c3,
+.tiles:is(
+    :not(:has(:focus-visible)):has(>.tile--c4:hover),
+    :has(>.tile--c4 :focus-visible)) + .indicator .indicator__tint--c4,
+.tiles:is(
+    :not(:has(:focus-visible)):has(>.tile--c5:hover),
+    :has(>.tile--c5 :focus-visible)) + .indicator .indicator__tint--c5 {
+  opacity: 1;
+}
+
+.tiles:not(:has(>.tile:hover, :focus-visible)) + .indicator .indicator__tint {
+  transition: opacity 0s var(--fade);
+}
+
+.indicator__base {
+  --grid: color-mix(in oklch, var(--ink) 9%, transparent);
+  background:
+    linear-gradient(-35deg, var(--plate) 40%, transparent 85%),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px -1px / 24px 24px,
+    linear-gradient(var(--grid) 1px, transparent 1px) -1px -1px / 24px 24px,
+    var(--plate);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.indicator__tint { background: color-mix(in oklch, var(--c) 7%, transparent); }
+
+/* ---------- 降级（原版） ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .tiles:has(>.tile:hover, :focus-visible) + .indicator {
+    transition: opacity var(--fade) ease-out;
+  }
+  .tile__body { transition: none; }
+}
+@supports not (anchor-name: --a) {
+  :is(.tiles:not(:has(:focus-visible))>.tile:hover, .tiles>.tile:has(:focus-visible))>article:before {
+    background: var(--plate);
+  }
+}

@@ -246,7 +246,7 @@
   /* ---------------- 卡片弹性倾斜 ---------------- */
   function initTilt() {
     if (isTouch() || !motionOK()) return;
-    var cards = document.querySelectorAll(".bento .card, #post-list .post-card, .link-card, #category-list .card");
+    var cards = document.querySelectorAll("#post-list .post-card, .link-card, #category-list .card");
     Array.prototype.forEach.call(cards, function (card) {
       var raf = 0, lastX = 0, lastY = 0;
 
@@ -297,7 +297,7 @@
       /* 卡片内的标签链接单独跳转，不算整卡点击 */
       var inner = e.target.closest ? e.target.closest("a[href]") : null;
       if (inner && (inner.classList.contains("tag") || inner.closest(".card-meta"))) return;
-      var card = e.target.closest ? e.target.closest(".bento .card, .post-card") : null;
+      var card = e.target.closest ? e.target.closest(".post-card") : null;
       if (!card) return;
       var link = card.tagName === "A" ? card : card.querySelector("a.stretch, a[href]");
       if (!link) return;

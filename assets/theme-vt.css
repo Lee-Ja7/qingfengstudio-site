@@ -1,0 +1,22 @@
+/* ============================================================
+   theme-vt.css — 主题切换圆形扩散（View Transitions API）
+   参照 theme-circle-reveal 规范：方向由 html[data-tcr-direction] 驱动
+   （app.js 在 startViewTransition 前挂载，转场结束后还原）：
+   - 禁用站点默认的交叉淡入（style.css 中 ::view-transition-* 定义）
+   - direction="dark"：换到深色，旧快照铺底(z1)，新快照在上层(z2)从按钮圆心长大铺满
+   - direction="light"：换回浅色，反向收圆——旧(深色)快照在上层(z2)收回按钮，露出底层新主题
+   - 属性在 transition.finished 后移除，不影响跨页导航的默认视图过渡
+   ============================================================ */
+html[data-tcr-direction]::view-transition-old(root),
+html[data-tcr-direction]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-tcr-direction="dark"]::view-transition-old(root) { z-index: 1; }
+html[data-tcr-direction="dark"]::view-transition-new(root) { z-index: 2; }
+html[data-tcr-direction="light"]::view-transition-old(root) { z-index: 2; }
+html[data-tcr-direction="light"]::view-transition-new(root) { z-index: 1; }
+
+/* 降级路径（无 VT / 减动效 / 转场忙碌）：整页遮罩交叉淡化（style.css 的 .theme-fade-ov），
+   仅动合成器 opacity，流畅不掉帧 */

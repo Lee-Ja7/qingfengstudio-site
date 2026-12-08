@@ -1,0 +1,54 @@
+/* ============================================================
+   page-transition.css — 双向滑动淡入淡出（Slide-fade）
+   方向语义（用户定义）：
+   - forward 进入：旧页向左退出，新页从右侧滑入
+   - back 退出：旧页向右退出，新页从左侧滑入
+   - Tab 栏：目标在当前项右侧 → forward，左侧 → back
+
+   只动 translate / opacity，均为合成器属性；220ms 短时转场。
+   主题圆形扩散由 theme-vt.css 的 html[data-tcr-direction] 高优先级覆盖，
+   跨页转场不会干扰换肤。
+   ============================================================ */
+
+:root {
+  --pt-duration: 220ms;
+  --pt-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --pt-distance: 24px;
+}
+
+/* 减少动态时不启用跨页 View Transitions，浏览器直接换页 */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+/* 过渡层铺站点底色：新旧快照交替处不露浏览器白底 */
+::view-transition { background: #070A0F; }
+html[data-theme="light"]::view-transition { background: #F4F3ED; }
+
+/* 默认 / 前进：旧页左移淡出，新页从右移入 */
+::view-transition-old(root) {
+  animation: pt-out var(--pt-duration) var(--pt-easing) both;
+}
+::view-transition-new(root) {
+  animation: pt-in var(--pt-duration) var(--pt-easing) both;
+}
+
+/* 后退 / 向左切 Tab：旧页右移淡出，新页从左移入 */
+html[data-pt-direction="back"]::view-transition-old(root) {
+  animation-name: pt-out-back;
+}
+html[data-pt-direction="back"]::view-transition-new(root) {
+  animation-name: pt-in-back;
+}
+
+@keyframes pt-out      { to   { opacity: 0; translate: calc(-1 * var(--pt-distance)) 0; } }
+@keyframes pt-in       { from { opacity: 0; translate: var(--pt-distance) 0; } }
+@keyframes pt-out-back { to   { opacity: 0; translate: var(--pt-distance) 0; } }
+@keyframes pt-in-back  { from { opacity: 0; translate: calc(-1 * var(--pt-distance)) 0; } }
+
+/* 双保险：减少动态时所有过渡层禁用动画 */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}

@@ -1,0 +1,13 @@
+/* ============================================================
+   layout-flip.css — 滑动重排（FLIP）辅助样式
+   - [hidden] 必须 !important：卡片自己写了 display: grid/flex，
+     浏览器默认的 [hidden]{display:none} 会被作者样式盖过。
+   - 网格宿主要能承载 absolute 定位的「正在淡出的项」。
+   ============================================================ */
+
+[hidden] { display: none !important; }
+
+.tiles--list,
+.proj-grid {
+  position: relative;
+}
