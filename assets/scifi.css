@@ -830,6 +830,11 @@ body {
   font-size: .74rem;
 }
 .proj-foot a { color: var(--accent); }
+/* 无链接项（如 Easter Eggs）：弱提示文字，不做成假链接 */
+.proj-nolink {
+  color: var(--faint);
+  letter-spacing: .04em;
+}
 .proj-links {
   display: flex;
   flex-wrap: wrap;
