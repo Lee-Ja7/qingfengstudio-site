@@ -44,9 +44,9 @@ html[data-theme="light"] {
   transform: translateX(0) scaleX(1);
   transform-origin: left center;
   transition:
-    transform 460ms var(--track-spring),
-    width 380ms var(--ease, ease),
-    opacity 240ms ease;
+    transform 720ms var(--track-spring),
+    width 580ms var(--ease, ease),
+    opacity 340ms ease;
   will-change: transform, width;
 }
 .glass-slider.ready { opacity: 1; }

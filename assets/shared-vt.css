@@ -1,0 +1,47 @@
+/* ============================================================
+   shared-vt.css — 无缝跨页过渡（共享元素三层架构）
+   ① 固定层：页头 / 页脚在跨页导航期间独立成组，原地不动，
+      正文区继续做 page-transition.css 的滑动淡化。
+   ② 变形层：被点卡片标题 ↔ 详情主标题同名 post-hero，
+      浏览器在两页快照间做几何形变（morph）。
+   ③ 内容层：其余正文维持原有 220ms 原地交叉淡化。
+
+   所有打名都限定在 html[data-shared-vt]（仅跨页导航窗口内），
+   主题换肤(data-tcr-direction)时不打名，圆形扩散不受影响。
+   脚本失效 / 无 VT / reduced-motion 时全部退化为普通换页。
+   ============================================================ */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* ① 固定层：跨页导航时把常驻区抽离成独立快照组 */
+  html[data-shared-vt] .site-header { view-transition-name: app-header; }
+  html[data-shared-vt] .site-footer { view-transition-name: app-footer; }
+
+  /* 常驻层几何组瞬间到位（位置本就相同），只保留短交叉淡化 */
+  ::view-transition-group(app-header),
+  ::view-transition-group(app-footer) {
+    animation-duration: 1ms;
+  }
+  ::view-transition-old(app-header),
+  ::view-transition-new(app-header),
+  ::view-transition-old(app-footer),
+  ::view-transition-new(app-footer) {
+    animation-duration: var(--pt-duration, 220ms);
+    animation-timing-function: var(--pt-easing, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  /* ② 变形层：详情主标题与卡片标题共用 post-hero 名 */
+  html[data-shared-vt] #post-head h1,
+  html[data-shared-vt] #post-title {
+    view-transition-name: post-hero;
+  }
+  ::view-transition-group(post-hero) {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  ::view-transition-old(post-hero),
+  ::view-transition-new(post-hero) {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}

@@ -106,6 +106,20 @@ window.SITE = {
         desc: "彩蛋的内容需要你自己去发掘哦。",
         meta: "Web",
         out: true
+      },
+      {
+        name: "雨夜便利店街角（三渲二微缩场景）",
+        desc: "雨夜里的便利店街角，用三渲二风格搭一座可细细看的微缩场景。",
+        meta: "Web · 3D 场景",
+        href: "https://rainy.qingfengstudio.cn",
+        out: true
+      },
+      {
+        name: "jhey.dev 博客动效灵感库",
+        desc: "整理 jhey.dev 的动效原型，按博客场景归类，方便随时翻看借鉴。",
+        meta: "Web · 动效",
+        href: "https://jhey.qingfengstudio.cn",
+        out: true
       }
     ]
   },

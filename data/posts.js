@@ -234,6 +234,7 @@ html[data-pt-direction="back"]::view-transition-new(root) { animation-name: pt-i
 > 多页站的转场不必靠 SPA 换来。浏览器原生的这套能力，成本几乎为 ==零==。`
   },
   {
+    slug: "entrance-motion-kit",
     title: "把入场动效抽成三个可复用函数：擦除、逐行、错峰",
     date: "2026-12-03",
     category: "tech",

@@ -25,6 +25,13 @@
   var canAnimate = typeof Element !== "undefined" && !!(Element.prototype && Element.prototype.animate);
   var staggered = typeof WeakSet === "function" ? new WeakSet() : null;
 
+  /* 无缝跨页：VT 到达页在过渡接续期跳过首屏入场动画，
+     避免 fill:backwards 的 opacity:0 被快照拍到、过渡结束才冒出。
+     shared-vt.js 在过渡结束后把该标记置回 false，交互后的筛选动画照常。 */
+  function suppressed() {
+    return !!(window.__SHARED_VT__ && window.__SHARED_VT__.suppressEntrance);
+  }
+
   /* 统一视口触发：只触发一次 */
   function onEnter(target, fn) {
     if (!("IntersectionObserver" in window)) { fn(target); return; }
@@ -40,6 +47,7 @@
 
   /* ---------- ① 擦除揭示 ---------- */
   function clipRevealOnEnter(el, opts) {
+    if (suppressed()) return;
     if (!el || reduce || !canAnimate || el.dataset.dlClipDone) return;
     el.dataset.dlClipDone = "1";
     opts = opts || {};
@@ -92,6 +100,7 @@
   }
 
   function lineMaskReveal(root, opts) {
+    if (suppressed()) return;
     if (!root || reduce || !canAnimate || root.dataset.dlLineDone) return;
     root.dataset.dlLineDone = "1";
     var lines = splitLines(root);
@@ -118,6 +127,10 @@
   function staggerOnEnter(list, opts) {
     if (!list) return;
     /* 接管站点原有的 .list-enter，避免同一组元素跑两套入场 */
+    if (suppressed()) {
+      if (list.classList && list.classList.contains("list-enter")) list.classList.remove("list-enter");
+      return;
+    }
     if (list.classList && list.classList.contains("list-enter")) list.classList.remove("list-enter");
     if (reduce || !canAnimate) return;
     opts = opts || {};

@@ -140,15 +140,34 @@
   }
 
   /* ---------- 页头 / 页脚 ---------- */
-  function curFile() {
-    var p = location.pathname.split("/").pop() || "index.html";
-    return p;
+  // 详情页（post/search）没有直接对应的 nav 项，按 data-page 映射到所属栏目；
+  // 无归属页面（如 404）返回 null，滑块将隐藏，避免小条回退到首页。
+  function activeNavHref() {
+    var page = document.body.getAttribute("data-page") || "";
+    var map = {
+      home: "index.html",
+      posts: "posts.html",
+      post: "posts.html",
+      search: "posts.html",
+      projects: "projects.html",
+      about: "about.html",
+      links: "links.html",
+      contact: "contact.html"
+    };
+    if (Object.prototype.hasOwnProperty.call(map, page)) return map[page];
+    // 兜底：兼容未标注 data-page 的页面，按文件名精确匹配
+    var file = location.pathname.split("/").pop() || "index.html";
+    for (var i = 0; i < S.nav.length; i++) {
+      if (S.nav[i].href === file) return file;
+    }
+    return null;
   }
   function renderHeader() {
     var host = document.getElementById("site-header");
     if (!host) return;
+    var activeHref = activeNavHref();
     var nav = S.nav.map(function (n) {
-      var active = n.href === curFile() ? " active" : "";
+      var active = n.href === activeHref ? " active" : "";
       var egg = n.label === "关于" ? " data-about-egg" : "";
       return '<a href="' + n.href + '" class="' + active.trim() + '"' + egg + ">" + n.label + "</a>";
     }).join("");

@@ -16,7 +16,7 @@
   ];
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var CLICK_DELAY = reduced ? 0 : 240;
+  var CLICK_DELAY = reduced ? 0 : 360;
 
   function isButton(el) {
     return el && (el.tagName === "A" || el.tagName === "BUTTON") && el.parentElement;
@@ -24,18 +24,26 @@
 
   function activeItem(track) {
     var items = Array.prototype.slice.call(track.children).filter(isButton);
-    // 导航：.active；筛选：非 .muted 的 .tag；否则第一个
+    // 导航：.active；筛选：非 .muted 的 .tag
     var a = items.filter(function (el) { return el.classList.contains("active"); })[0];
     if (!a) {
       a = items.filter(function (el) {
         return el.classList.contains("tag") && !el.classList.contains("muted");
       })[0];
     }
-    return a || items[0] || null;
+    if (a) return a;
+    // 导航轨道没有 active 项时不要回退到第一项，否则小条会错误地回到「首页」
+    if (track.classList.contains("nav-track")) return null;
+    return items[0] || null;
   }
 
   function moveSlider(track, slider, item) {
-    if (!slider || !item) return;
+    if (!slider) return;
+    if (!item) {
+      // 无匹配项：隐藏滑块，避免停留在错误的 tab 下
+      slider.classList.remove("ready");
+      return;
+    }
     var tr = track.getBoundingClientRect();
     var ir = item.getBoundingClientRect();
     var x = ir.left - tr.left;
